@@ -26,7 +26,8 @@ export interface RoleResult {
 
 /** 助動詞 / 動詞接尾 */
 const AUX_TABLE: Record<string, RoleResult> = {
-  せる: { role: '使役', feature: '使役', explain: '「せる」接五段动词未然形，表示让／使某人做某事' },
+  す: { role: '使役', feature: '使役', explain: '「す」是「せる」的短形式，如「読まされる」' },
+  せる: { role: '使役', feature: '使役', explain: '「せる」接五段或サ变动词的未然形，表示让某人做某事' },
   させる: { role: '使役', feature: '使役', explain: '「させる」接一段·カ变动词未然形，表示让／使某人做某事' },
   しめる: { role: '使役（文语）', feature: '使役', explain: '文言色彩的使役助动词' },
   れる: { role: '被动/可能/尊他', feature: '被动·可能', explain: '「れる」接五段动词未然形，兼表被动、可能、自发与尊敬' },
@@ -55,6 +56,8 @@ const AUX_TABLE: Record<string, RoleResult> = {
 /** 補助動詞（動詞,非自立） */
 const AUX_VERB_TABLE: Record<string, RoleResult> = {
   いる: { role: '进行/结果状态', feature: '进行', explain: '「〜ている」表示动作进行中或动作结果的持续状态' },
+  てる: { role: '进行/结果状态（口语）', feature: '进行', explain: '「〜ている」省略「い」的口语说法' },
+  でる: { role: '进行/结果状态（口语）', feature: '进行', explain: '「〜でいる」省略「い」的口语说法' },
   おる: { role: '进行（谦让/方言）', feature: '进行', explain: '「〜ておる」是「〜ている」的谦让或方言形式' },
   ある: { role: '状态存续', feature: '存续', explain: '「〜てある」表示有人为动作留下的状态' },
   しまう: { role: '完成/遗憾', feature: '完成', explain: '「〜てしまう」表示彻底完成，或含遗憾、后悔' },
@@ -68,6 +71,7 @@ const AUX_VERB_TABLE: Record<string, RoleResult> = {
   ゆく: { role: '趋向（渐行渐远）', feature: '趋向·去', explain: '「〜てゆく」是「〜ていく」的书面形' },
   もらう: { role: '授受（受益·内向）', feature: '受益', explain: '「〜てもらう」表示请别人为自己做，自己是受益方' },
   いただく: { role: '授受（受益·谦让）', feature: '受益', explain: '「〜ていただく」是「〜てもらう」的谦让形' },
+  いただける: { role: '授受（可能·谦让）', feature: '受益', explain: '「〜ていただける」表示能得到别人的帮助，常用于委婉请求' },
   くれる: { role: '授受（内向）', feature: '受益', explain: '「〜てくれる」表示别人主动为我（方）做，含感谢之意' },
   くださる: { role: '授受（内向·尊敬）', feature: '受益', explain: '「〜てくださる」是「〜てくれる」的尊敬形' },
   あげる: { role: '授受（外向）', feature: '施与', explain: '「〜てあげる」表示我（方）为别人做' },
@@ -171,6 +175,12 @@ export function classifySuffix(sub: SubToken, prevFeatures: string[], isLast: bo
   }
 
   if (sub.posJa === '助動詞' || (sub.posJa === '動詞' && sub.posDetail[0] === '接尾')) {
+    if (lemma === 'だ' && sub.conjType === '特殊・タ') {
+      return { ...AUX_TABLE.た, explain: '这里的「だ」是过去助动词「た」的浊音形式' };
+    }
+    if (lemma === 'ん' && prevFeatures.at(-1) === '敬体') {
+      return { role: '否定', feature: '否定', explain: '「ませ＋ん」构成「ます」的否定形「ません」' };
+    }
     const hit = AUX_TABLE[lemma];
     if (hit) {
       // 「せる／させる」之后的「れる／られる」只能是被动，可排除可能与尊敬
@@ -250,9 +260,25 @@ export function annotateAndInflect(opts: InflectOptions): InflectionInfo | undef
 
   const features: string[] = [];
   const explains: string[] = [];
+  // 固定语尾需整体还原，拆开会造出「読みませんです」「行くだ」等错误形式。
+  const joinNext = new Set<number>();
 
   for (let i = headCount; i < subTokens.length; i++) {
     const sub = subTokens[i];
+    if (sub.surface === 'でし' && subTokens[i - 1]?.lemma === 'ん' &&
+        subTokens[i - 2]?.lemma === 'ます' && subTokens[i + 1]?.lemma === 'た') {
+      joinNext.add(i);
+      sub.role = '礼貌过去式「でした」的一部分';
+      explains.push('「ません」后接「でした」，表示过去否定');
+      continue;
+    }
+    if ((sub.surface === 'だろ' || sub.surface === 'でしょ') && subTokens[i + 1]?.lemma === 'う') {
+      joinNext.add(i);
+      sub.role = subTokens[++i].role = '推测';
+      features.push(sub.surface === 'だろ' ? '推测' : '推测·敬体');
+      explains.push(`「${sub.surface}う」表示推测或向对方确认`);
+      continue;
+    }
     const res = classifySuffix(sub, features, i === subTokens.length - 1);
     sub.role = res.role;
     if (res.feature) features.push(res.feature);
@@ -274,6 +300,7 @@ export function annotateAndInflect(opts: InflectOptions): InflectionInfo | undef
   const full = surfaces.join('');
   const chain: string[] = [baseLemma];
   for (let k = headCount; k < subTokens.length; k++) {
+    if (joinNext.has(k)) continue;
     const lemma = subTokens[k].lemma && subTokens[k].lemma !== '*' ? subTokens[k].lemma : subTokens[k].surface;
     chain.push(surfaces.slice(0, k).join('') + lemma);
   }

@@ -75,7 +75,7 @@ export interface RawSentence {
 }
 
 /** 句末标点 */
-const TERMINATORS = new Set(['。', '！', '？', '!', '?', '…', '．', '\n']);
+const TERMINATORS = new Set(['。', '！', '？', '!', '?', '．', '\n']);
 /** 允许跟在句末标点之后、仍算同一句的收尾字符 */
 const CLOSERS = new Set(['」', '』', '）', ')', '”', '’', '"', "'", '】', '〉', '》', '〕', '］', ']', '｝', '}']);
 const OPENERS: Record<string, string> = {
@@ -86,7 +86,7 @@ const OPENERS: Record<string, string> = {
 /**
  * 分句。启发式规则：
  * - 括号/引号内部的句点不切分（维护一个开闭栈）；
- * - 句末标点连写（「!?」「……」）算一个边界；
+ * - 连写标点合并，句中省略号不拆开；独立对话与后续叙述分开；
  * - 标点后的闭引号并入本句。
  */
 export function splitSentences(text: string): RawSentence[] {
@@ -114,6 +114,12 @@ export function splitSentences(text: string): RawSentence[] {
     }
     if (stack.length > 0 && ch === stack[stack.length - 1]) {
       stack.pop();
+      if (!stack.length && (ch === '」' || ch === '』') && TERMINATORS.has(text[i - 1])) {
+        const next = text.slice(i + 1, i + 5);
+        // 「〜。」と言った is one unit. Two turns of dialogue are not.
+        if (/^[「『]/u.test(next) || (/^\s*[「『]/u.test(text.slice(start, i)) &&
+          next && !/^(?:と|って|の|に|が|を|は|で|も|だ|らしい|から|まで|[、。！？!?\n])/u.test(next))) flush(i + 1);
+      }
       continue;
     }
     if (stack.length > 0) continue;

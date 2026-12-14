@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { DICT_DIR, HOST, MAX_TEXT_LENGTH, PORT, ROOT, ensureDirs } from './config.ts';
+import { translateReader, TranslationError } from './translation.ts';
 import { analyze, warmup } from './analyze/index.ts';
 import {
   closeDictionaries,
@@ -197,6 +198,26 @@ async function route(req: http.IncomingMessage, res: Res): Promise<void> {
     const text = typeof body.text === 'string' ? body.text : '';
     if (!text.trim()) return sendError(res, 400, '请输入要分析的日语文本');
     return sendJson(res, 200, await analyze(text));
+  }
+
+  if (pathname === '/api/translate' && method === 'POST') {
+    const origin = req.headers.origin;
+    const allowed = process.env.JP_PUBLIC_ORIGIN || `http://${HOST}:${PORT}`;
+    if (origin !== allowed && !(process.env.NODE_ENV !== 'production' && !process.env.JP_PUBLIC_ORIGIN &&
+      /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin ?? ''))) {
+      return sendError(res, 403, '请从本站发起翻译。');
+    }
+    if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] ?? '')) return sendError(res, 415, '需要 JSON');
+    if (Number(req.headers['content-length']) > 150_000) return sendError(res, 413, '原文太长，请分段翻译。');
+    try {
+      const body = await readJsonBody(req) as { text?: unknown } | null;
+      const ip = req.headers['x-real-ip'] ?? req.socket.remoteAddress ?? '';
+      return sendJson(res, 200, await translateReader(body?.text, String(ip).slice(0, 64)));
+    } catch (e) {
+      if (e instanceof TranslationError) return sendError(res, e.status, e.message);
+      if (e instanceof SyntaxError) return sendError(res, 400, '请求格式不正确。');
+      return sendError(res, 502, '暂时无法获取译文。');
+    }
   }
 
   /* ---- 查词 ---- */

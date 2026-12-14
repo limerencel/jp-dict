@@ -48,9 +48,9 @@ export function App(): JSX.Element {
       analyzeAbort.current = ctrl;
       dispatch({ type: 'analyze/start' });
       apiAnalyze(text, ctrl.signal).then(
-        (result) => dispatch({ type: 'analyze/success', result, demo: false }),
+        (result) => { if (!ctrl.signal.aborted) dispatch({ type: 'analyze/success', result, demo: false }); },
         (err: unknown) => {
-          if (err instanceof DOMException && err.name === 'AbortError') return;
+          if (ctrl.signal.aborted) return;
           dispatch({ type: 'analyze/error', message: errorText(err) });
         },
       );
@@ -164,7 +164,7 @@ export function App(): JSX.Element {
 
           {hasResult ? (
             <>
-              <Composer mode="bar" onAnalyze={analyze} />
+              <Composer mode="bar" onAnalyze={analyze} onClear={() => analyzeAbort.current?.abort()} />
               <ErrorBoundary resetKey={analysis} fallback={(e) => <PaneError what="解析结果" error={e} />}>
                 <ReadingView />
               </ErrorBoundary>
@@ -202,7 +202,7 @@ function Hero({ onAnalyze, onDemo }: { onAnalyze: (text: string) => void; onDemo
       <div className="hero-title">
         <h1>日本語文法解析</h1>
         <div className="rule" />
-        <p>词典 · 活用 · 助词</p>
+        <p>繁中对照 · 句子结构 · 动词活用</p>
       </div>
 
       <Composer mode="hero" onAnalyze={onAnalyze} />

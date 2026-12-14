@@ -6,7 +6,7 @@
  * 避免「て+いる」「なかっ+た」这类被拆开后产生的歧义读法。
  */
 import type { FuriganaSegment, Pos, SubToken, Word } from '../../shared/types.ts';
-import { buildFurigana, isKana, toHiragana } from '../../shared/kana.ts';
+import { buildFurigana, isKana, toHiragana, toKatakana } from '../../shared/kana.ts';
 import type { PositionedToken } from './tokenizer.ts';
 import { annotateAndInflect } from './inflection.ts';
 import type { DictQuery } from './dictBridge.ts';
@@ -212,6 +212,58 @@ function isTeParticle(t: PositionedToken): boolean {
   );
 }
 
+/** 只修正能从相邻词素确认的动词边界，保留原文与偏移。 */
+function fixVerbSplits(input: PositionedToken[]): PositionedToken[] {
+  const tokens = input.slice();
+  for (let i = 0; i + 1 < tokens.length; i++) {
+    const a = tokens[i], b = tokens[i + 1];
+    if (a.end !== b.start) continue;
+    if (isTeParticle(a) && tokens[i - 1]?.pos === '動詞') {
+      // 「行ってみたいです」是尝试＋愿望，不是名词性「みたい」（好像）。
+      if (b.pos === '名詞' && b.surface_form === 'みたい') {
+        tokens.splice(i + 1, 1,
+          { ...b, surface_form: 'み', basic_form: 'みる', reading: 'ミ', pronunciation: 'ミ', end: b.start + 1,
+            pos: '動詞', pos_detail_2: '*', conjugated_type: '一段', conjugated_form: '連用形' },
+          { ...b, surface_form: 'たい', basic_form: 'たい', reading: 'タイ', pronunciation: 'タイ', start: b.start + 1,
+            pos: '助動詞', pos_detail_1: '*', pos_detail_2: '*', conjugated_type: '特殊・タイ', conjugated_form: '基本形' });
+        continue;
+      }
+      // 「て＋い＋た＋だけ＋ません」是「ていただけません」，但「ていた＋だけです」不能合并。
+      if (b.basic_form === 'いただける') {
+        tokens[i + 1] = { ...b, pos_detail_1: '非自立' };
+      } else if (b.surface_form === 'い' && tokens[i + 2]?.surface_form === 'た' &&
+                 tokens[i + 3]?.surface_form === 'だけ' && tokens[i + 4]?.basic_form === 'ます') {
+        tokens.splice(i + 1, 3, { ...b, surface_form: 'いただけ', basic_form: 'いただける',
+          reading: 'イタダケ', pronunciation: 'イタダケ', end: tokens[i + 3].end });
+      } else if (['た', 'ます', 'ない'].includes(b.basic_form)) {
+        // 「読んでた」与「見てた」统一按省略「い」的补助动词「でる／てる」处理。
+        tokens[i] = { ...a, pos: '動詞', pos_detail_1: '非自立', basic_form: a.surface_form + 'る',
+          conjugated_type: '一段', conjugated_form: b.basic_form === 'ない' ? '未然形' : '連用形' };
+        if (b.pos === '形容詞') tokens[i + 1] = { ...b, pos: '助動詞', pos_detail_1: '*', conjugated_type: '特殊・ナイ' };
+      }
+      continue;
+    }
+    if (a.pos !== '動詞') continue;
+    // 「来ら＋れる」「来さ＋せる」会误读成きたられる、きたさせる。
+    if ((a.surface_form === '来ら' && b.basic_form === 'れる') ||
+        (a.surface_form === '来さ' && b.basic_form === 'せる')) {
+      const kana = a.surface_form.slice(1);
+      const reading = toKatakana(kana + b.surface_form);
+      tokens[i] = { ...a, surface_form: '来', basic_form: '来る', reading: 'コ', pronunciation: 'コ',
+        conjugated_type: 'カ変・来ル', end: a.end - 1 };
+      tokens[i + 1] = { ...b, surface_form: kana + b.surface_form, basic_form: kana + b.basic_form,
+        reading, pronunciation: reading, start: b.start - 1 };
+    }
+    // 「読ま＋された」的「さ」是使役「す」的未然形，不是独立的「する」。
+    if (a.conjugated_type.startsWith('五段') && a.conjugated_form === '未然形' &&
+        b.surface_form === 'さ' && b.basic_form === 'する' && tokens[i + 2]?.basic_form === 'れる') {
+      tokens[i + 1] = { ...b, basic_form: 'す', pos_detail_1: '接尾',
+        conjugated_type: '五段・サ行', conjugated_form: '未然形' };
+    }
+  }
+  return tokens;
+}
+
 /** 谓语（动词/形容词/助动词）可以吸收的后续附属成分 */
 function canAbsorbToPredicate(t: PositionedToken): boolean {
   const d1 = clean(t.pos_detail_1);
@@ -344,7 +396,8 @@ function makeWord(unit: Unit, opts: ChunkOptions): Word {
 /**
  * 把一句话的 token 流切成词单位。
  */
-export function chunk(tokens: PositionedToken[], opts: ChunkOptions): Word[] {
+export function chunk(input: PositionedToken[], opts: ChunkOptions): Word[] {
+  const tokens = fixVerbSplits(input);
   const words: Word[] = [];
   let i = 0;
 

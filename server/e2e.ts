@@ -33,7 +33,7 @@ async function main(): Promise<void> {
   // Node 只删类型、不生成代码，enum / namespace / 构造函数参数属性都会在这里炸出来。
   const child = spawn(process.execPath, ['--no-warnings=ExperimentalWarning', path.join(ROOT, 'server', 'index.ts')], {
     cwd: ROOT,
-    env: { ...process.env, PORT: String(PORT), JP_DATA_DIR: tmp },
+    env: { ...process.env, PORT: String(PORT), JP_DATA_DIR: tmp, JP_TRANSLATOR_KEY_FILE: '', JP_PUBLIC_ORIGIN: BASE },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let serverLog = '';
@@ -71,6 +71,14 @@ async function main(): Promise<void> {
       await new Promise((r) => setTimeout(r, 200));
     }
     if (!up) throw new Error(`服务未能启动。日志：\n${serverLog}`);
+
+    const translate = (text: string, origin = BASE) => fetch(`${BASE}/api/translate`, {
+      method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ text }),
+    });
+    check('翻译：拒绝其他来源', (await translate('今日は。', 'https://other.invalid')).status === 403);
+    check('翻译：拒绝空白', (await translate(' ')).status === 400);
+    check('翻译：拒绝超长原文', (await translate('あ'.repeat(20001))).status === 413);
+    check('翻译：未配置时独立降级', (await translate('今日は。')).status === 503);
 
     console.log('\n[1] GET /api/config');
     const config = (await (await fetch(`${BASE}/api/config`)).json()) as Record<string, unknown>;
@@ -173,7 +181,7 @@ async function main(): Promise<void> {
     console.log('\n[6] 错误处理');
     check('空文本返回 400', (await fetch(`${BASE}/api/analyze`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"text":"  "}' })).status === 400);
     check('聊天接口已移除', (await fetch(`${BASE}/api/chat`, { method: 'POST' })).status === 404);
-    check('翻译接口已移除', (await fetch(`${BASE}/api/translate`, { method: 'POST' })).status === 404);
+    check('翻译拒绝无来源请求', (await fetch(`${BASE}/api/translate`, { method: 'POST' })).status === 403);
     check('未知接口返回 404', (await fetch(`${BASE}/api/nope`)).status === 404);
 
     console.log('\n[7] 发音接口');

@@ -391,8 +391,10 @@ function resolveNi(c: Ctx): Resolution {
     const kind = hasFeature(pred, '使役') && hasFeature(pred, '被动') ? '使役被动' : hasFeature(pred, '使役') ? '使役' : '被动';
     return {
       key: 'agent',
-      reason: `谓语「${pred.surface}」是${kind}形，「${prev.surface}」是实际发出动作／下达指令的一方。`,
-      beforeRole: '动作主体（施事）',
+      reason: kind === '使役被动'
+        ? `「${prev.surface}」是让别人做这件事的一方，不是被要求做的人。`
+        : `谓语「${pred.surface}」是${kind}形，「${prev.surface}」是实际做动作的一方。`,
+      beforeRole: kind === '使役被动' ? '要求者' : '动作主体（施事）',
       afterRole: `${kind}谓语`,
     };
   }
@@ -522,6 +524,10 @@ function resolveTo(c: Ctx): Resolution {
   if (prev && prev.pos === 'verb' && !prev.inflection?.features.length) {
     return { key: 'conditional', reason: `前接动词终止形「${prev.surface}」，表示「一……就……」的必然结果。`, beforeRole: '条件', afterRole: '必然结果' };
   }
+  if (prev && next && isPersonWord(prev) && !isPersonWord(next) && next.pos === 'noun' &&
+      c.sentence[c.sentence.indexOf(next) + 1]?.surface === 'を' && pred) {
+    return { key: 'companion', reason: `「${next.surface}を」已点明动作对象，「${prev.surface}と」更可能表示和谁一起做。`, beforeRole: '共同者', afterRole: '谓语' };
+  }
   if (next && ['noun', 'pronoun', 'propernoun', 'number', 'counter'].includes(next.pos) && prev && ['noun', 'pronoun', 'propernoun', 'number', 'counter'].includes(prev.pos)) {
     return {
       key: 'parallel',
@@ -614,6 +620,10 @@ function resolveKara(c: Ctx): Resolution {
 function resolveMo(c: Ctx): Resolution {
   const prev = c.prev;
   const count = c.sentence.filter((w) => w.isParticle && w.surface === 'も').length;
+  if (prev && hasFeature(prev, 'て形') && c.next && ['いい', 'よい', '良い'].includes(c.next.lemma) &&
+      !hasFeature(c.next, '否定')) {
+    return { key: 'permission', reason: '动词的て形接「もいい」，表示允许做某事；句末加「か」就可以征求许可。', beforeRole: '动作', afterRole: '许可' };
+  }
   // て形＋も → 「〇ても」的逆接让步（kuromoji 会把て归入前面的动词单位）
   if (prev && hasFeature(prev, 'て形')) {
     return {
@@ -861,7 +871,23 @@ export function annotateParticles(words: Word[]): void {
     const afterWord = res.afterTarget ?? c.predicate;
 
     const before = arg(c.prev, beforeRole);
-    const after = arg(afterWord, afterRole);
+    let after = arg(afterWord, afterRole);
+
+    // A reason modifies a whole clause. Surface the full span in the inspector,
+    // retaining a single predicate anchor for navigation and the particle diagram.
+    if (res.key === 'reason' && (w.surface === 'ので' || w.surface === 'から')) {
+      const pos = c.sentence.indexOf(w);
+      const left = c.sentence.slice(0, pos);
+      const from = left.findLastIndex(t => /^[、，,。！？]$/.test(t.surface)) + 1;
+      const right = c.sentence.slice(pos + 1).filter(isContent);
+      const head = right.findLast(t => !t.isParticle && isPredicateWord(t)) ?? afterWord;
+      const clause = (ws: Word[]) => ws.map(t => t.surface).join('').trim()
+        .replace(/^[、，,\s]+|[、，,。！？?!\s]+$/gu, '');
+      const cause = clause(left.slice(from));
+      const result = clause(c.sentence.slice(pos + 1));
+      if (before && cause) before.surface = cause;
+      if (head && result) after = { wordId: head.id, surface: result, role: afterRole };
+    }
 
     let structureNote = res.structure ?? '';
     if (!structureNote) {

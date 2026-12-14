@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { Word } from '@shared/types';
+import { useDispatch } from '../state';
 
 interface Arc {
   d: string;
@@ -32,6 +33,8 @@ const AFTER_COLOR = 'var(--accent)';
 const ARC_LABEL_SIZE = 11;
 
 export function ParticleArcs({ containerRef, words, revision }: Props): JSX.Element | null {
+  const dispatch = useDispatch();
+  const [wrapped, setWrapped] = useState(false);
   const [arcs, setArcs] = useState<Arc[]>([]);
   const [extra, setExtra] = useState(0);
   // 撑高用的占位块本身会计入容器高度，度量时必须扣掉，否则会来回震荡
@@ -43,6 +46,20 @@ export function ParticleArcs({ containerRef, words, revision }: Props): JSX.Elem
     if (!root) return;
     const base = root.getBoundingClientRect();
     if (base.width === 0) return;
+
+    // Connecting two lines with a Bézier would cross the next line's ruby.
+    // Use a compact relation diagram below wrapped sentences instead. Only
+    // measure the original chips so the diagram never changes its own mode.
+    const chips = root.querySelectorAll<HTMLElement>('.sentence-line .word:not(.pos-whitespace)');
+    const first = chips[0]?.getBoundingClientRect();
+    const last = chips[chips.length - 1]?.getBoundingClientRect();
+    const multiline = Boolean(first && last && last.bottom - first.bottom > 20);
+    setWrapped(multiline);
+    if (multiline) {
+      extraRef.current = 0;
+      setExtra(0);
+      return;
+    }
 
     const geom = (id: number): { cx: number; bottom: number } | null => {
       const el = root.querySelector<HTMLElement>(`[data-word-id="${id}"]`);
@@ -97,7 +114,7 @@ export function ParticleArcs({ containerRef, words, revision }: Props): JSX.Elem
 
     setArcs(next);
 
-    const natural = base.height - extraRef.current;
+    const natural = root.querySelector('.sentence-line')?.getBoundingClientRect().height ?? base.height - extraRef.current;
     const need = next.length ? Math.max(0, Math.ceil(maxY - natural) + 16) : 0;
     if (Math.abs(need - extraRef.current) > 1) {
       extraRef.current = need;
@@ -133,6 +150,21 @@ export function ParticleArcs({ containerRef, words, revision }: Props): JSX.Elem
     };
   }, [containerRef, schedule]);
 
+  if (wrapped) return (
+    <div className="relation-map" role="group" aria-label="助词关系图">
+      {words.map(w => {
+        const p = w.particle;
+        if (!p || (!p.before && !p.after)) return null;
+        return (
+          <button type="button" className="relation" key={w.id} onClick={() => dispatch({ type: 'word/select', wordId: w.id })}>
+            <span lang="ja">{p.before?.surface}</span>
+            <span className="relation-link"><b lang="ja">{w.surface}</b><small>{p.sense.label}</small></span>
+            <span lang="ja">{p.after?.surface}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
   if (arcs.length === 0) return null;
 
   return (

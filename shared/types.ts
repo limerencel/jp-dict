@@ -314,6 +314,11 @@ export interface AnalysisResult {
 
 /* ────────────────────────────── API ────────────────────────────── */
 
+export interface TranslationResult {
+  translations: { index: number; start: number; end: number; text: string }[];
+  realigned: number;
+}
+
 export interface AnalyzeRequest {
   text: string;
 }

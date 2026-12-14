@@ -24,7 +24,8 @@ const BAR_HEIGHT = 40;
 
 export const COMPOSER_EXAMPLES = [
   '私は毎朝七時に学校へ行きます。',
-  '先生に本を読ませられなかった。',
+  '猫が魚を食べました。犬は水を飲みませんでした。',
+  '昨日、友達が貸してくれた本を読みました。',
   '彼が作ってくれたお弁当はとてもおいしかったです。',
   '雨が降っているので、今日は出かけないつもりだ。',
 ];
@@ -32,10 +33,11 @@ export const COMPOSER_EXAMPLES = [
 interface Props {
   mode: 'hero' | 'bar';
   onAnalyze: (text: string) => void;
+  onClear?: () => void;
 }
 
-export function Composer({ mode, onAnalyze }: Props): JSX.Element {
-  const { text, analyzing, config } = useAppState();
+export function Composer({ mode, onAnalyze, onClear }: Props): JSX.Element {
+  const { text, analyzing, config, settings } = useAppState();
   const dispatch = useDispatch();
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const composing = useRef(false);
@@ -45,7 +47,7 @@ export function Composer({ mode, onAnalyze }: Props): JSX.Element {
   const expanded = !bar || open;
 
   const maxLen = config?.maxTextLength ?? 0;
-  const len = [...text].length;
+  const len = text.length;
   const over = maxLen > 0 && len > maxLen;
   const canSubmit = text.trim().length > 0 && !analyzing && !over;
 
@@ -99,7 +101,7 @@ export function Composer({ mode, onAnalyze }: Props): JSX.Element {
 
   const placeholder = bar
     ? '修改原文后按 Enter 重新分析'
-    : '在此粘贴或输入日语文本，可长可短。Enter 分析，Shift + Enter 换行。';
+    : '粘贴一句或一段日语，逐句看懂原文。';
 
   return (
     <div
@@ -140,6 +142,7 @@ export function Composer({ mode, onAnalyze }: Props): JSX.Element {
                 className="btn ghost sm"
                 type="button"
                 onClick={() => {
+                  onClear?.();
                   setText('');
                   dispatch({ type: 'analyze/clear' });
                   areaRef.current?.focus();
@@ -163,6 +166,16 @@ export function Composer({ mode, onAnalyze }: Props): JSX.Element {
         </div>
       </div>
 
+      {!bar ? (
+        <div className="study-options">
+          <label>
+            <input type="checkbox" checked={settings.showTranslation}
+              onChange={event => dispatch({ type: 'settings/patch', patch: { showTranslation: event.currentTarget.checked } })} />
+            逐句翻译成繁体中文
+          </label>
+          <span>{settings.showTranslation ? '分析时将原文发送至 Microsoft Azure 翻译' : '只做本站语法分析，不发送至微软'}</span>
+        </div>
+      ) : null}
       {!bar ? (
         <div className="composer-hint">
           <span className="kbd">Enter</span> 分析 · <span className="kbd">Shift</span>+

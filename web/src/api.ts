@@ -6,6 +6,7 @@ import type {
   DictionaryMeta,
   LookupRequest,
   LookupResponse,
+  TranslationResult,
 } from '@shared/types';
 import type { PronunciationRequest } from './lib/pronunciation';
 
@@ -97,6 +98,16 @@ function postJson<T>(path: string, body: unknown, signal?: AbortSignal): Promise
 
 export function getConfig(signal?: AbortSignal): Promise<AppConfig> {
   return request<AppConfig>('/api/config', { signal });
+}
+
+export async function translate(result: AnalysisResult, signal: AbortSignal): Promise<string[]> {
+  const { translations } = await postJson<TranslationResult>('/api/translate', { text: result.text }, signal);
+  const aligned = translations.length === result.sentences.length && result.sentences.every((s, i) => {
+    const t = translations[i];
+    return t?.index === s.index && t.start === s.start && t.end === s.end && typeof t.text === 'string' && t.text.trim();
+  });
+  if (!aligned) throw new Error('原文和译文分句不一致，已隐藏译文。');
+  return translations.map(t => t.text);
 }
 
 export function analyze(text: string, signal?: AbortSignal): Promise<AnalysisResult> {

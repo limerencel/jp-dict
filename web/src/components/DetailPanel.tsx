@@ -7,6 +7,8 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { LookupResponse, Word } from '@shared/types';
+import { verbLesson } from '@shared/verbLesson';
+import { VerbExplanation } from './StudyGuide';
 import { toRomaji } from '@shared/kana';
 import { errorText, lookup } from '../api';
 import { mockLookup } from '../mock';
@@ -100,7 +102,7 @@ export function DetailPanel(): JSX.Element {
       current.kind === 'query'
         ? { surface: current.text }
         : word
-          ? { surface: word.surface, lemma: word.lemma || undefined, reading: word.reading || undefined }
+          ? { surface: word.surface, lemma: word.lemma || undefined, reading: word.lemmaReading || word.reading || undefined }
           : null;
     if (!req) {
       setLook(EMPTY_LOOKUP);
@@ -169,7 +171,7 @@ export function DetailPanel(): JSX.Element {
         ) : null}
       </div>
 
-      <div className="detail-body">
+      <div className="detail-body" key={key}>
         {!current ? (
           <div className="empty">
             <span className="big">詞</span>
@@ -213,6 +215,7 @@ interface WordSectionsProps {
 function WordSections({ word, byId }: WordSectionsProps): JSX.Element {
   const dispatch = useDispatch();
   const romaji = word.particle?.romaji ?? toRomaji(word.reading || word.surface);
+  const lesson = word.pos === 'verb' ? verbLesson(word) : undefined;
   const inflection = word.inflection;
   const particle = word.particle;
   const mainTarget = useMemo(() => pronunciationTarget(word), [word]);
@@ -250,7 +253,7 @@ function WordSections({ word, byId }: WordSectionsProps): JSX.Element {
           />
         </div>
         <div className="sub">
-          <span className="poslabel">{word.posLabel}</span>
+          <span className="poslabel">{lesson?.group ?? word.posLabel}</span>
           {word.reading ? <span className="jp">{word.reading}</span> : null}
           {romaji ? <span className="romaji-full">{romaji}</span> : null}
           {word.lemma && word.lemma !== word.surface ? (
@@ -283,7 +286,7 @@ function WordSections({ word, byId }: WordSectionsProps): JSX.Element {
         </section>
       ) : null}
 
-      {inflection ? (
+      {lesson ? <VerbExplanation lesson={lesson} /> : inflection ? (
         <section className="section">
           <SectionHead>形态分析</SectionHead>
           <dl className="kv">
@@ -316,15 +319,15 @@ function WordSections({ word, byId }: WordSectionsProps): JSX.Element {
       ) : null}
 
       {word.subTokens.length > 1 ? (
-        <section className="section">
-          <SectionHead count={`由 ${word.subTokens.length} 个成分构成`}>词素拆解</SectionHead>
+        <details className="section morphology" open={!lesson}>
+          <summary>词素拆解 · {word.subTokens.length} 个成分</summary>
           <div className="table-wrap">
             <table className="subtable">
               <thead>
                 <tr>
                   <th>表层</th>
                   <th>读音</th>
-                  <th>辞書形</th>
+                  <th>基本形</th>
                   <th>词性</th>
                   <th>作用</th>
                 </tr>
@@ -339,13 +342,13 @@ function WordSections({ word, byId }: WordSectionsProps): JSX.Element {
                       {st.posJa}
                       {st.conjForm ? <div className="faint sub-line">{st.conjForm}</div> : null}
                     </td>
-                    <td className="role">{st.role ?? '—'}</td>
+                    <td className="role">{st.role ?? (st.posJa === '動詞' && lesson ? '主要动词' : '—')}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </section>
+        </details>
       ) : null}
 
       {particle ? (

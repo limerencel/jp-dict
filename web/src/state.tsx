@@ -22,6 +22,8 @@ export type Theme = 'dark' | 'light';
 
 export interface Settings {
   furigana: FuriganaMode;
+  showTranslation: boolean;
+  showStructure: boolean;
   showArcs: boolean;
   /** 词性图例是否展开 */
   showLegend: boolean;
@@ -67,6 +69,8 @@ const THEME_KEY = 'jp-sentence.theme';
 
 const DEFAULT_SETTINGS: Settings = {
   furigana: 'all',
+  showTranslation: true,
+  showStructure: true,
   showArcs: false,
   showLegend: false,
   theme: 'dark',
@@ -146,6 +150,7 @@ export function reducer(state: AppState, action: Action): AppState {
     case 'analyze/clear':
       return {
         ...state,
+        analyzing: false,
         analysis: null,
         analyzeError: null,
         selectedWordId: null,
