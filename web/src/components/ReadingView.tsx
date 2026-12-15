@@ -164,7 +164,18 @@ export function ReadingView(): JSX.Element {
   const dispatch = useDispatch();
   const rootRef = useRef<HTMLDivElement>(null);
   const { byId, bySentence } = useWordIndex(analysis);
-  const translation = useTranslations(analysis, settings.showTranslation && !demo);
+  // Translation is an explicit action on one result, not a persisted preference:
+  // changing the sentence starts with no translation and no Azure request.
+  const [translationRequest, setTranslationRequest] = useState<{ analysis: AnalysisResult; visible: boolean } | null>(null);
+  const canTranslate = !!analysis && !demo;
+  const showTranslation = canTranslate && translationRequest?.analysis === analysis && translationRequest.visible;
+  const translation = useTranslations(analysis, showTranslation);
+  const toggleTranslation = useCallback(() => {
+    if (!analysis || demo) return;
+    setTranslationRequest(prev => prev?.analysis === analysis
+      ? { analysis, visible: !prev.visible }
+      : { analysis, visible: true });
+  }, [analysis, demo]);
 
   const selectedSentence = selectedWordId != null ? byId.get(selectedWordId)?.sentenceIndex ?? null : null;
 
@@ -262,7 +273,12 @@ export function ReadingView(): JSX.Element {
   return (
     <section className="reading" ref={rootRef} onClick={onClick} onKeyDown={onKeyDown} role="presentation">
       <div className="reading-inner">
-        <Toolbar translating={settings.showTranslation && !demo && translation.loading} />
+        <Toolbar
+          translating={showTranslation && translation.loading}
+          showTranslation={showTranslation}
+          canTranslate={canTranslate}
+          onTranslate={toggleTranslation}
+        />
 
         {settings.showLegend && usedPos.size > 0 ? (
           <div className="legend">
@@ -328,7 +344,17 @@ export function ReadingView(): JSX.Element {
 
 /* ────────────────────────────── 工具条 ────────────────────────────── */
 
-function Toolbar({ translating }: { translating: boolean }): JSX.Element {
+function Toolbar({
+  translating,
+  showTranslation,
+  canTranslate,
+  onTranslate,
+}: {
+  translating: boolean;
+  showTranslation: boolean;
+  canTranslate: boolean;
+  onTranslate: () => void;
+}): JSX.Element {
   const { settings, analysis, analyzing, demo } = useAppState();
   const dispatch = useDispatch();
 
@@ -376,14 +402,16 @@ function Toolbar({ translating }: { translating: boolean }): JSX.Element {
           词性图例
         </button>
 
-        {!demo ? (
+        {canTranslate ? (
           <button
             className="tgl"
             type="button"
-            aria-pressed={settings.showTranslation}
-            onClick={() => set({ showTranslation: !settings.showTranslation })}
+            aria-pressed={showTranslation}
+            aria-label={showTranslation ? '隐藏繁体中文译文' : '翻译为繁体中文（原文发送至 Microsoft Azure）'}
+            title={showTranslation ? '隐藏译文' : '翻译当前结果（原文发送至 Microsoft Azure）'}
+            onClick={onTranslate}
           >
-            译文
+            {showTranslation ? '隐藏译文' : '翻译'}
           </button>
         ) : null}
       </div>

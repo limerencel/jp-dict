@@ -22,7 +22,6 @@ export type Theme = 'dark' | 'light';
 
 export interface Settings {
   furigana: FuriganaMode;
-  showTranslation: boolean;
   showArcs: boolean;
   /** 词性图例是否展开 */
   showLegend: boolean;
@@ -68,7 +67,6 @@ const THEME_KEY = 'jp-sentence.theme';
 
 const DEFAULT_SETTINGS: Settings = {
   furigana: 'all',
-  showTranslation: true,
   showArcs: false,
   showLegend: false,
   theme: 'dark',
@@ -97,8 +95,6 @@ function loadSettings(): Settings {
         rawObj.furigana === 'all' || rawObj.furigana === 'unknown' || rawObj.furigana === 'off'
           ? rawObj.furigana
           : DEFAULT_SETTINGS.furigana,
-      showTranslation:
-        typeof rawObj.showTranslation === 'boolean' ? rawObj.showTranslation : DEFAULT_SETTINGS.showTranslation,
       showArcs: typeof rawObj.showArcs === 'boolean' ? rawObj.showArcs : DEFAULT_SETTINGS.showArcs,
       showLegend: typeof rawObj.showLegend === 'boolean' ? rawObj.showLegend : DEFAULT_SETTINGS.showLegend,
       theme: rawObj.theme === 'dark' || rawObj.theme === 'light' ? rawObj.theme : DEFAULT_SETTINGS.theme,
