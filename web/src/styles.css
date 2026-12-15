@@ -533,11 +533,21 @@ a {
 }
 .brand .name {
   font-family: var(--font-serif-ja);
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
   color: var(--fg-strong);
   white-space: nowrap;
+}
+.app.is-home .brand .name {
+  display: none;
+}
+.app.is-home .brand .sub {
+  display: inline;
+  font-family: var(--font-serif);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  color: var(--fg-muted);
 }
 .brand .sub {
   font-family: var(--font-ui);
@@ -625,36 +635,22 @@ a {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 36px 22px calc(60px + 7vh);
+  padding: 32px 22px 88px;
 }
 .hero-title {
   text-align: center;
-  margin-bottom: 26px;
+  margin-bottom: clamp(30px, 3.4vh, 40px);
 }
 .hero-title h1 {
   margin: 0;
   font-family: var(--font-serif-ja);
-  font-size: clamp(30px, 4.6vw, 46px);
-  font-weight: 500;
-  letter-spacing: 0.2em;
+  font-size: clamp(32px, 4.4vw, 48px);
+  font-weight: 350;
+  letter-spacing: 0.14em;
   /* 居中标题带 letter-spacing 会右偏，补回来 */
-  text-indent: 0.2em;
-  line-height: 1.35;
+  text-indent: 0.14em;
+  line-height: 1.38;
   color: var(--fg-strong);
-}
-.hero-title .rule {
-  width: 116px;
-  height: 0;
-  margin: 14px auto 12px;
-  border-bottom: 3px double var(--line-strong);
-}
-.hero-title p {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-size: 12.5px;
-  letter-spacing: 0.24em;
-  text-indent: 0.24em;
-  color: var(--fg-faint);
 }
 
 /* ───────────────────────────── Composer ───────────────────────────── */
@@ -663,7 +659,11 @@ a {
   width: 100%;
 }
 .composer.is-hero {
-  max-width: 720px;
+  max-width: 680px;
+}
+.composer.is-hero textarea {
+  padding: 15px 16px 7px;
+  min-height: 76px;
 }
 .composer-shell {
   border: 1px solid var(--line-strong);
@@ -673,7 +673,7 @@ a {
   transition: border-color var(--dur), box-shadow var(--dur);
 }
 .composer-shell:focus-within {
-  border-color: var(--accent-line);
+  border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 .composer textarea {
@@ -683,31 +683,31 @@ a {
   outline: none;
   background: none;
   resize: none;
-  padding: 11px 14px 4px;
+  padding: 13px 16px 6px;
   font-family: var(--font-serif-ja);
-  font-size: 16.5px;
-  line-height: 1.85;
+  font-size: 16px;
+  line-height: 1.8;
   letter-spacing: 0.02em;
   color: var(--fg-strong);
   overflow-y: auto;
 }
 .composer textarea::placeholder {
-  color: var(--fg-faint);
+  color: var(--fg-muted);
   font-family: var(--font-serif);
-  font-size: 14px;
-  letter-spacing: 0.02em;
+  font-size: 14.5px;
+  letter-spacing: 0.03em;
 }
 .composer-bar {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 8px 6px 14px;
+  padding: 6px 10px 8px 16px;
   border-top: 1px solid var(--line-soft);
 }
 .composer-bar .count {
   font-family: var(--font-ui);
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
+  font-size: 11px;
+  letter-spacing: 0.03em;
   color: var(--fg-faint);
   font-variant-numeric: tabular-nums;
 }
@@ -726,17 +726,17 @@ a {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  height: 28px;
-  min-width: 28px;
-  padding: 0 10px;
+  height: 30px;
+  min-width: 30px;
+  padding: 0 12px;
   border: 1px solid var(--accent);
   border-radius: var(--radius-s);
   background: var(--accent);
   color: var(--fg-on-accent);
   font-family: var(--font-serif);
   font-size: 12.5px;
-  letter-spacing: 0.06em;
-  transition: background var(--dur), opacity var(--dur);
+  letter-spacing: 0.08em;
+  transition: background var(--dur), border-color var(--dur), color var(--dur), opacity var(--dur);
 }
 .composer-send:hover:not(:disabled) {
   background: var(--accent-hover);
@@ -744,9 +744,8 @@ a {
 /* 禁用态退成空心灰框，不再是填充的强调色 */
 .composer-send:disabled {
   background: transparent;
-  border-color: var(--line);
-  border-style: dashed;
-  color: var(--fg-faint);
+  border-color: var(--line-strong);
+  color: var(--fg-muted);
   cursor: not-allowed;
 }
 
@@ -804,58 +803,6 @@ a {
   white-space: pre;
   text-overflow: ellipsis;
   cursor: text;
-}
-
-.composer-hint {
-  margin-top: 9px;
-  font-family: var(--font-ui);
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
-  color: var(--fg-faint);
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  justify-content: center;
-}
-
-/* 示例句 */
-.examples {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 7px;
-  max-width: 760px;
-  margin: 26px auto 0;
-}
-.examples .label {
-  width: 100%;
-  text-align: center;
-  font-family: var(--font-ui);
-  font-size: 10.5px;
-  letter-spacing: 0.22em;
-  text-indent: 0.22em;
-  color: var(--fg-faint);
-  margin-bottom: 2px;
-}
-.examples button {
-  padding: 4px 11px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-s);
-  background: transparent;
-  color: var(--fg-muted);
-  font-family: var(--font-serif-ja);
-  font-size: 13.5px;
-  letter-spacing: 0.02em;
-  transition: border-color var(--dur), color var(--dur), background var(--dur);
-}
-.examples button:hover:not(:disabled) {
-  border-color: var(--accent-line);
-  background: var(--surface);
-  color: var(--fg-strong);
-}
-.examples button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }
 
 /* ───────────────────────────── 解析结果区 ───────────────────────────── */
@@ -1000,6 +947,37 @@ a {
   opacity: 0.45;
 }
 
+/* 每句译文：字号克制，退居原文之下 */
+.translated-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 6px;
+  padding-left: 10px;
+  border-left: 2px solid var(--line);
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  line-height: 1.75;
+  letter-spacing: 0.01em;
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
+.line-reveal {
+  flex: none;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  font-family: var(--font-serif);
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--fg-faint);
+  transition: color var(--dur), border-color var(--dur);
+}
+.line-reveal:hover {
+  color: var(--accent);
+  border-color: var(--accent-line);
+}
+
 @media (max-width: 900px) {
   .reading-body {
     padding-left: 0;
@@ -1040,6 +1018,52 @@ a {
   stroke-linejoin: round;
 }
 
+.relation-map {
+  margin-block: 6px 8px;
+}
+.relation {
+  width: 100%;
+  padding: 6px 0;
+  min-height: 44px;
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(74px, 0.75fr) minmax(0, 1fr);
+  gap: 8px;
+  color: var(--fg);
+  font: 15.5px/1.5 var(--font-serif-ja);
+  overflow-wrap: anywhere;
+}
+.relation:hover {
+  background: var(--bg-tint);
+}
+.relation > :first-child {
+  text-align: right;
+}
+.relation > :last-child {
+  text-align: left;
+}
+.relation-link b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+  color: var(--accent);
+}
+.relation-link b::before,
+.relation-link b::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--accent-2);
+}
+.relation-link b::after {
+  border-top: 1px dashed var(--accent);
+}
+.relation-link small {
+  display: block;
+  font: 11.5px/1.5 var(--font-serif);
+  color: var(--fg-muted);
+}
+
 /* ───────────────────────────── 词单位 chip ───────────────────────────── */
 /* 下划线边界策略与旧版一致：仅调整配色 / 字号 / 间距 */
 
@@ -1047,6 +1071,8 @@ a {
   --wc: var(--pos-other);
   position: relative;
   display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   z-index: 1;
   padding: 0 2px 2px;
   /* 横向间距需要同时兼顾两件事：相邻下划线边界可辨，以及选中高亮框不贴邻词 */
@@ -1782,6 +1808,38 @@ a {
 
 /* 手机：详情占满屏幕，词典管理改为可纵向阅读的列表 */
 @media (max-width: 640px) {
+  .hero {
+    padding: 28px 16px 84px;
+  }
+  .hero-title {
+    margin-bottom: 30px;
+  }
+  .hero-title h1 {
+    font-size: clamp(30px, 8.2vw, 34px);
+    letter-spacing: 0.13em;
+    text-indent: 0.13em;
+  }
+  .composer textarea,
+  .composer.is-hero textarea {
+    padding: 14px 14px 6px;
+    font-size: 16px;
+  }
+  .composer textarea::placeholder {
+    font-size: 14px;
+  }
+  .composer-bar {
+    padding: 5px 8px 7px 14px;
+  }
+  .reading,
+  .composer.is-bar {
+    padding-inline: 16px;
+  }
+  .composer.is-bar:not(.is-open) textarea {
+    font-size: 16px;
+  }
+  .translated-line {
+    font-size: 13px;
+  }
   .app {
     height: 100dvh;
   }

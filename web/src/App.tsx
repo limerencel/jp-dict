@@ -12,9 +12,8 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { analyze as apiAnalyze, errorText, getConfig } from './api';
-import { MOCK_TEXT, mockAnalysis } from './mock';
 import { useAppState, useDispatch } from './state';
-import { Composer, COMPOSER_EXAMPLES } from './components/Composer';
+import { Composer } from './components/Composer';
 import { ReadingView } from './components/ReadingView';
 import { DetailPanel } from './components/DetailPanel';
 import { DictionaryManager } from './components/DictionaryManager';
@@ -58,11 +57,6 @@ export function App(): JSX.Element {
     [dispatch],
   );
 
-  const loadDemo = useCallback(() => {
-    dispatch({ type: 'text/set', text: MOCK_TEXT });
-    dispatch({ type: 'analyze/success', result: mockAnalysis(), demo: true });
-  }, [dispatch]);
-
   useEffect(() => () => analyzeAbort.current?.abort(), []);
 
   /* 全局 Esc：先收侧栏，再清选中（输入框内不拦截） */
@@ -89,7 +83,7 @@ export function App(): JSX.Element {
   const sidebarOpen = hasResult && settings.rightOpen;
 
   return (
-    <div className="app">
+    <div className={hasResult ? 'app has-result' : 'app is-home'}>
       <header className="topbar">
         <div className="brand">
           <span className="seal" aria-hidden="true">
@@ -170,7 +164,7 @@ export function App(): JSX.Element {
               </ErrorBoundary>
             </>
           ) : (
-            <Hero onAnalyze={analyze} onDemo={loadDemo} />
+            <Hero onAnalyze={analyze} />
           )}
         </main>
 
@@ -193,16 +187,13 @@ export function App(): JSX.Element {
 
 /* ────────────────────────────── 扉页 ────────────────────────────── */
 
-function Hero({ onAnalyze, onDemo }: { onAnalyze: (text: string) => void; onDemo: () => void }): JSX.Element {
-  const { analyzing, analyzeError } = useAppState();
-  const dispatch = useDispatch();
+function Hero({ onAnalyze }: { onAnalyze: (text: string) => void }): JSX.Element {
+  const { analyzeError } = useAppState();
 
   return (
     <div className="hero">
       <div className="hero-title">
         <h1>日本語文法解析</h1>
-        <div className="rule" />
-        <p>繁中对照 · 句子结构 · 动词活用</p>
       </div>
 
       <Composer mode="hero" onAnalyze={onAnalyze} />
@@ -213,28 +204,6 @@ function Hero({ onAnalyze, onDemo }: { onAnalyze: (text: string) => void; onDemo
           <span>{analyzeError}</span>
         </div>
       ) : null}
-
-      <div className="examples">
-        <span className="label">试试这些</span>
-        {COMPOSER_EXAMPLES.map((s) => (
-          <button
-            key={s}
-            type="button"
-            disabled={analyzing}
-            onClick={() => {
-              dispatch({ type: 'text/set', text: s });
-              onAnalyze(s);
-            }}
-          >
-            {s}
-          </button>
-        ))}
-        {import.meta.env.DEV ? (
-          <button type="button" onClick={onDemo} title="载入内置演示数据（无需后端）">
-            演示数据
-          </button>
-        ) : null}
-      </div>
     </div>
   );
 }

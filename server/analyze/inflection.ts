@@ -268,15 +268,15 @@ export function annotateAndInflect(opts: InflectOptions): InflectionInfo | undef
     if (sub.surface === 'でし' && subTokens[i - 1]?.lemma === 'ん' &&
         subTokens[i - 2]?.lemma === 'ます' && subTokens[i + 1]?.lemma === 'た') {
       joinNext.add(i);
-      sub.role = '礼貌过去式「でした」的一部分';
-      explains.push('「ません」后接「でした」，表示过去否定');
+      sub.role = '敬体过去';
+      explains.push('「ません」后接「でした」，构成敬体过去否定');
       continue;
     }
     if ((sub.surface === 'だろ' || sub.surface === 'でしょ') && subTokens[i + 1]?.lemma === 'う') {
       joinNext.add(i);
       sub.role = subTokens[++i].role = '推测';
       features.push(sub.surface === 'だろ' ? '推测' : '推测·敬体');
-      explains.push(`「${sub.surface}う」表示推测或向对方确认`);
+      explains.push(`「${sub.surface}う」表推量或征询确认`);
       continue;
     }
     const res = classifySuffix(sub, features, i === subTokens.length - 1);

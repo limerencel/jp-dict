@@ -156,6 +156,110 @@
   font-size: 11px;
 }
 
+.detail .lesson-form {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--fg-strong);
+}
+
+.detail .lesson-steps {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.detail .lesson-steps li {
+  position: relative;
+  padding: 0 0 12px 20px;
+  overflow-wrap: anywhere;
+}
+
+.detail .lesson-steps li::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 9px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--fg-faint);
+}
+
+.detail .lesson-steps li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 18px;
+  bottom: -5px;
+  width: 1px;
+  background: var(--line-strong);
+}
+
+.detail .lesson-steps li:last-child {
+  padding-bottom: 0;
+}
+
+.detail .lesson-steps li:last-child::before {
+  background: var(--pos-verb);
+}
+
+.detail .lesson-steps span {
+  font-family: var(--font-serif-ja);
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--fg-strong);
+}
+
+.detail .lesson-steps li:last-child span {
+  color: var(--pos-verb);
+  font-weight: 600;
+}
+
+.detail .lesson-steps p {
+  margin: 2px 0 0;
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: var(--fg-muted);
+}
+
+.detail .lesson-steps p.stem-rule {
+  color: var(--fg);
+}
+
+.detail .morphology > summary {
+  cursor: pointer;
+  padding: 2px 0;
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  color: var(--fg-muted);
+  list-style: none;
+}
+
+.detail .morphology > summary::-webkit-details-marker {
+  display: none;
+}
+
+.detail .morphology > summary::before {
+  content: '▸ ';
+  color: var(--fg-faint);
+}
+
+.detail .morphology[open] > summary::before {
+  content: '▾ ';
+}
+
+.detail .morphology[open] > summary {
+  margin-bottom: 10px;
+}
+
+.detail .morphology > summary:hover {
+  color: var(--accent);
+}
+
 .detail .note {
   margin: 8px 0 0;
   padding-left: 9px;
@@ -278,12 +382,12 @@
 }
 
 .detail .arg-card .asurface {
-  overflow: hidden;
+  display: block;
   font-family: var(--font-serif-ja);
   font-size: 15px;
   color: var(--fg-strong);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .detail .arg-mid {

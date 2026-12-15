@@ -23,7 +23,6 @@ export type Theme = 'dark' | 'light';
 export interface Settings {
   furigana: FuriganaMode;
   showTranslation: boolean;
-  showStructure: boolean;
   showArcs: boolean;
   /** 词性图例是否展开 */
   showLegend: boolean;
@@ -70,7 +69,6 @@ const THEME_KEY = 'jp-sentence.theme';
 const DEFAULT_SETTINGS: Settings = {
   furigana: 'all',
   showTranslation: true,
-  showStructure: true,
   showArcs: false,
   showLegend: false,
   theme: 'dark',
@@ -93,8 +91,23 @@ function loadSettings(): Settings {
     if (!raw) return DEFAULT_SETTINGS;
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return DEFAULT_SETTINGS;
-    const merged = { ...DEFAULT_SETTINGS, ...(parsed as Partial<Settings>) };
-    merged.sidebarWidth = clampWidth(merged.sidebarWidth);
+    const rawObj = parsed as Record<string, unknown>;
+    const merged: Settings = {
+      furigana:
+        rawObj.furigana === 'all' || rawObj.furigana === 'unknown' || rawObj.furigana === 'off'
+          ? rawObj.furigana
+          : DEFAULT_SETTINGS.furigana,
+      showTranslation:
+        typeof rawObj.showTranslation === 'boolean' ? rawObj.showTranslation : DEFAULT_SETTINGS.showTranslation,
+      showArcs: typeof rawObj.showArcs === 'boolean' ? rawObj.showArcs : DEFAULT_SETTINGS.showArcs,
+      showLegend: typeof rawObj.showLegend === 'boolean' ? rawObj.showLegend : DEFAULT_SETTINGS.showLegend,
+      theme: rawObj.theme === 'dark' || rawObj.theme === 'light' ? rawObj.theme : DEFAULT_SETTINGS.theme,
+      leftOpen: typeof rawObj.leftOpen === 'boolean' ? rawObj.leftOpen : DEFAULT_SETTINGS.leftOpen,
+      rightOpen: typeof rawObj.rightOpen === 'boolean' ? rawObj.rightOpen : DEFAULT_SETTINGS.rightOpen,
+      sidebarWidth: clampWidth(
+        typeof rawObj.sidebarWidth === 'number' ? rawObj.sidebarWidth : DEFAULT_SETTINGS.sidebarWidth,
+      ),
+    };
     return merged;
   } catch {
     return DEFAULT_SETTINGS;

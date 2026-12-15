@@ -392,8 +392,8 @@ function resolveNi(c: Ctx): Resolution {
     return {
       key: 'agent',
       reason: kind === '使役被动'
-        ? `「${prev.surface}」是让别人做这件事的一方，不是被要求做的人。`
-        : `谓语「${pred.surface}」是${kind}形，「${prev.surface}」是实际做动作的一方。`,
+        ? `谓语「${pred.surface}」为使役被动形，「${prev.surface}」标示指令或要求一方。`
+        : `谓语「${pred.surface}」为${kind}形，「${prev.surface}」标示实际施事。`,
       beforeRole: kind === '使役被动' ? '要求者' : '动作主体（施事）',
       afterRole: `${kind}谓语`,
     };
@@ -526,7 +526,7 @@ function resolveTo(c: Ctx): Resolution {
   }
   if (prev && next && isPersonWord(prev) && !isPersonWord(next) && next.pos === 'noun' &&
       c.sentence[c.sentence.indexOf(next) + 1]?.surface === 'を' && pred) {
-    return { key: 'companion', reason: `「${next.surface}を」已点明动作对象，「${prev.surface}と」更可能表示和谁一起做。`, beforeRole: '共同者', afterRole: '谓语' };
+    return { key: 'companion', reason: `「${next.surface}を」已标示动作对象，「${prev.surface}と」在此表共同动作的同伴。`, beforeRole: '共同者', afterRole: '谓语' };
   }
   if (next && ['noun', 'pronoun', 'propernoun', 'number', 'counter'].includes(next.pos) && prev && ['noun', 'pronoun', 'propernoun', 'number', 'counter'].includes(prev.pos)) {
     return {
@@ -622,7 +622,7 @@ function resolveMo(c: Ctx): Resolution {
   const count = c.sentence.filter((w) => w.isParticle && w.surface === 'も').length;
   if (prev && hasFeature(prev, 'て形') && c.next && ['いい', 'よい', '良い'].includes(c.next.lemma) &&
       !hasFeature(c.next, '否定')) {
-    return { key: 'permission', reason: '动词的て形接「もいい」，表示允许做某事；句末加「か」就可以征求许可。', beforeRole: '动作', afterRole: '许可' };
+    return { key: 'permission', reason: '动词て形接「もいい」表允许；句末接「か」表征求许可。', beforeRole: '动作', afterRole: '许可' };
   }
   // て形＋も → 「〇ても」的逆接让步（kuromoji 会把て归入前面的动词单位）
   if (prev && hasFeature(prev, 'て形')) {

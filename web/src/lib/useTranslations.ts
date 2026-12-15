@@ -19,7 +19,7 @@ export function useTranslations(analysis: AnalysisResult | null, enabled: boolea
       (err: unknown) => {
         if (!live) return;
         const error = err instanceof ApiError && [413, 429, 503].includes(err.status)
-          ? err.message : '暂时无法获取译文，仍可查看句子结构和词典。';
+          ? err.message : '暂时无法获取译文，仍可查看语法分析与词典。';
         setLast({ owner: analysis, error });
       },
     ).finally(() => window.clearTimeout(timer));

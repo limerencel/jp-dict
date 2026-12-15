@@ -20,7 +20,6 @@ import {
 import type { AnalysisResult, Pos, Sentence, Word } from '@shared/types';
 import { useAppState, useDispatch, useWordIndex, type FuriganaMode } from '../state';
 import { useTranslations } from '../lib/useTranslations';
-import { StudyGuide, TranslationLine } from './StudyGuide';
 import { WordChip } from './WordChip';
 import { WordTooltip } from './WordTooltip';
 import { ParticleArcs } from './ParticleArcs';
@@ -82,11 +81,28 @@ interface SentenceBlockProps {
   words: Word[];
   furigana: FuriganaMode;
   showArcs: boolean;
-  showStructure: boolean;
   translation?: string;
   /** 仅当选中词属于本句时非 null，其他句子的 props 保持不变从而跳过重渲染 */
   selectedWordId: number | null;
   lazy: boolean;
+}
+
+function TranslationLine({ line, number }: { line: string; number: number }): JSX.Element {
+  const [shown, setShown] = useState(true);
+  return (
+    <div className="translated-line">
+      <button
+        type="button"
+        className="line-reveal"
+        aria-expanded={shown}
+        aria-label={`${shown ? '隐藏' : '显示'}第 ${number} 句译文`}
+        onClick={() => setShown((v) => !v)}
+      >
+        {shown ? '译' : '显示译文'}
+      </button>
+      {shown ? <span lang="zh-Hant">{line}</span> : null}
+    </div>
+  );
 }
 
 function SentenceBlockImpl({
@@ -94,7 +110,6 @@ function SentenceBlockImpl({
   words,
   furigana,
   showArcs,
-  showStructure,
   translation,
   selectedWordId,
   lazy,
@@ -106,7 +121,7 @@ function SentenceBlockImpl({
   const hasParticle = useMemo(() => words.some((w) => w.particle), [words]);
 
   if (!seen) {
-    const estimated = Math.max(64, Math.ceil([...sentence.text].length / 22) * 64) + (showStructure ? 146 : 0) + (translation ? 40 : 0);
+    const estimated = Math.max(64, Math.ceil([...sentence.text].length / 22) * 64) + (translation ? 32 : 0);
     return <div ref={ref} className="sentence-placeholder" style={{ height: estimated }} aria-hidden="true" />;
   }
 
@@ -123,8 +138,7 @@ function SentenceBlockImpl({
           <ParticleArcs containerRef={bodyRef} words={words} revision={`${furigana}:${words.length}`} />
         ) : null}
       </div>
-      {translation && <TranslationLine line={translation} number={sentence.index + 1} />}
-      {showStructure && <StudyGuide words={words} />}
+      {translation ? <TranslationLine line={translation} number={sentence.index + 1} /> : null}
     </div>
   );
 }
@@ -248,17 +262,7 @@ export function ReadingView(): JSX.Element {
   return (
     <section className="reading" ref={rootRef} onClick={onClick} onKeyDown={onKeyDown} role="presentation">
       <div className="reading-inner">
-        <Toolbar />
-        <div className="reader-key">
-          <span>{settings.showStructure ? '结构为推测，点动词看活用' : '点词查看读音、活用和词典'}</span>
-          {settings.showTranslation && !demo && <span role="status">{translation.loading ? '正在翻译…' : translation.error ? '' : '繁中 · Azure 机译'}</span>}
-        </div>
-        {translation.error && (
-          <div className="banner warn" role="alert">
-            <span>{translation.error}</span>
-            <button className="btn sm" type="button" onClick={translation.retry}>重试翻译</button>
-          </div>
-        )}
+        <Toolbar translating={settings.showTranslation && !demo && translation.loading} />
 
         {settings.showLegend && usedPos.size > 0 ? (
           <div className="legend">
@@ -275,12 +279,21 @@ export function ReadingView(): JSX.Element {
           </div>
         ) : null}
 
-        {analysis.warnings.length || analyzeError ? (
+        {analysis.warnings.length || analyzeError || translation.error ? (
           <div className="reading-notes">
             {analysis.warnings.length ? (
               <div className="banner warn">
                 <span>⚠</span>
                 <span>{analysis.warnings.join('；')}</span>
+              </div>
+            ) : null}
+            {translation.error ? (
+              <div className="banner warn" role="alert">
+                <span>{translation.error}</span>
+                <span className="spacer" />
+                <button className="btn sm" type="button" onClick={translation.retry}>
+                  重试翻译
+                </button>
               </div>
             ) : null}
             {analyzeError ? (
@@ -300,7 +313,6 @@ export function ReadingView(): JSX.Element {
               words={bySentence.get(s.index) ?? []}
               furigana={settings.furigana}
               showArcs={settings.showArcs}
-              showStructure={settings.showStructure}
               translation={translation.lines?.[s.index]}
               selectedWordId={selectedSentence === s.index ? selectedWordId : null}
               lazy={lazy}
@@ -316,25 +328,15 @@ export function ReadingView(): JSX.Element {
 
 /* ────────────────────────────── 工具条 ────────────────────────────── */
 
-function Toolbar(): JSX.Element {
+function Toolbar({ translating }: { translating: boolean }): JSX.Element {
   const { settings, analysis, analyzing, demo } = useAppState();
   const dispatch = useDispatch();
 
-  const [more, setMore] = useState(false);
   const set = (patch: Partial<typeof settings>): void => dispatch({ type: 'settings/patch', patch });
 
   return (
     <div className="reading-toolbar">
       <div className="tb-controls">
-        <div className="study-switches">
-          {!demo && <button className="tgl" type="button" aria-pressed={settings.showTranslation}
-            onClick={() => set({ showTranslation: !settings.showTranslation })}>译文</button>}
-          <button className="tgl" type="button" aria-pressed={settings.showStructure}
-            onClick={() => set({ showStructure: !settings.showStructure })}>句子结构</button>
-        </div>
-        <button type="button" className="tgl show-tools" aria-expanded={more} aria-controls="reading-options"
-          onClick={() => setMore(!more)}>显示设置 {more ? '−' : '+'}</button>
-        <div id="reading-options" className={more ? 'reading-options opened' : 'reading-options'}>
         <div className="group">
           <span>振假名</span>
           <div className="seg" role="group" aria-label="振假名显示方式">
@@ -373,13 +375,27 @@ function Toolbar(): JSX.Element {
         >
           词性图例
         </button>
-        </div>
+
+        {!demo ? (
+          <button
+            className="tgl"
+            type="button"
+            aria-pressed={settings.showTranslation}
+            onClick={() => set({ showTranslation: !settings.showTranslation })}
+          >
+            译文
+          </button>
+        ) : null}
       </div>
 
       <div className="tb-meta">
         {analyzing ? (
           <span className="group">
             <span className="spin" /> 分析中
+          </span>
+        ) : translating ? (
+          <span className="group">
+            <span className="spin" /> 翻译中
           </span>
         ) : null}
         {demo ? <span className="chiptag" style={{ color: 'var(--warn)' }}>演示数据</span> : null}

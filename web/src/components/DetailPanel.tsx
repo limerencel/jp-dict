@@ -7,8 +7,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { LookupResponse, Word } from '@shared/types';
-import { verbLesson } from '@shared/verbLesson';
-import { VerbExplanation } from './StudyGuide';
+import { verbLesson, type VerbLesson } from '@shared/verbLesson';
 import { toRomaji } from '@shared/kana';
 import { errorText, lookup } from '../api';
 import { mockLookup } from '../mock';
@@ -42,6 +41,26 @@ function SectionHead({ children, count }: { children: ReactNode; count?: ReactNo
       <span className="sec-label">{children}</span>
       {count != null ? <span className="count">{count}</span> : null}
     </h3>
+  );
+}
+
+function VerbExplanation({ lesson }: { lesson: VerbLesson }): JSX.Element {
+  return (
+    <section className="section lesson">
+      <SectionHead>动词活用</SectionHead>
+      <p className="lesson-form">{lesson.form}</p>
+      <ol className="lesson-steps">
+        {lesson.steps.map(({ text, note }, i) => (
+          <li key={`${text}:${note}`}>
+            <span lang="ja">{text}</span>
+            {note ? <p>{note}</p> : null}
+            {i === 0 && lesson.steps.length > 1 && lesson.stem !== lesson.steps[1].note && lesson.stem ? (
+              <p className="stem-rule">{lesson.stem}</p>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -342,7 +361,7 @@ function WordSections({ word, byId }: WordSectionsProps): JSX.Element {
                       {st.posJa}
                       {st.conjForm ? <div className="faint sub-line">{st.conjForm}</div> : null}
                     </td>
-                    <td className="role">{st.role ?? (st.posJa === '動詞' && lesson ? '主要动词' : '—')}</td>
+                    <td className="role">{st.role ?? (st.posJa === '動詞' && lesson ? '词干' : '—')}</td>
                   </tr>
                 ))}
               </tbody>

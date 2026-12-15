@@ -70,11 +70,9 @@ sudo systemctl reload caddy
 
 域名解析正确且 80、443 端口可达时，Caddy 会自动配置 HTTPS。部署后访问 `https://example.com`。
 
-## Reading guide and optional translation
+## Optional translation
 
-The reader shows phrase roles and a verb lesson under each sentence. These are local rules, not a full dependency parser: a topic need not be the subject and an omitted subject is not automatically “I”. Select a word or a verb lesson to inspect the forms and dictionaries.
-
-For Microsoft Azure Translator (Japanese → Traditional Chinese, `ja` → `zh-Hant`), set `JP_PUBLIC_ORIGIN` to the exact site origin (no trailing slash), `JP_TRANSLATOR_KEY_FILE` to an external, private file containing the key and, for a regional resource, `JP_TRANSLATOR_REGION`. Restart the Node service. The UI discloses translation before submission. Turning translation off before analysis keeps the text out of Azure. The previous choice is saved on the device. Only `POST /api/translate` contacts Azure. Grammar, audio and dictionary requests remain independent.
+For Microsoft Azure Translator (Japanese → Traditional Chinese, `ja` → `zh-Hant`), set `JP_PUBLIC_ORIGIN` to the exact site origin (no trailing slash), `JP_TRANSLATOR_KEY_FILE` to an external, private file containing the key and, for a regional resource, `JP_TRANSLATOR_REGION`. Restart the Node service. Sentence translation can be toggled from the reading toolbar (`译文`); turning it off prevents sending text to Azure, and the preference is saved on the device. Only `POST /api/translate` contacts Azure. Grammar, audio and dictionary requests remain independent.
 
 The server translates paragraphs first and verifies each source boundary and all target lengths. Disagreeing paragraphs are translated again as ordered arrays of sentences. The latter can cost an extra pass. The local ceiling defaults to 500,000 UTF-16 units per UTC month (`JP_TRANSLATOR_MONTHLY_CHARS`); a separate SQLite ledger counts outbound requests before sending, not actual billing. The account may also be used by other apps. Only counters are saved on the server for translation. A short in-memory cache deduplicates recent identical passages. Keep the upstream key and all data files out of the web root and git. For a public service, enforce request limits upstream as well.
 
