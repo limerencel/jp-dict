@@ -7,13 +7,13 @@
    ========================================================================== */
 
 :root {
-  /* 字体：整站宋体/明朝体；--font-ui 仅用于极小号罗马字与数字标签 */
+  /* 字体：整站思源宋体 / 思源明朝；界面控件、罗马字与数字标签也沿用同一衬线家族 */
   --font-serif: 'Noto Serif SC Variable', 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC',
     'STSong', SimSun, serif;
   --font-serif-ja: 'Noto Serif JP Variable', 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho',
     YuMincho, 'Noto Serif SC Variable', 'Source Han Serif SC', serif;
-  --font-ui: 'Inter', -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui,
-    sans-serif;
+  --font-ui: 'Noto Serif SC Variable', 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC',
+    'STSong', SimSun, serif;
   --font-mono: 'JetBrains Mono', 'SFMono-Regular', 'Cascadia Mono', Consolas, monospace;
   /* 旧名兼容 */
   --font-jp: var(--font-serif-ja);
