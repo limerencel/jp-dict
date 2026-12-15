@@ -47,7 +47,7 @@ function SectionHead({ children, count }: { children: ReactNode; count?: ReactNo
 function VerbExplanation({ lesson }: { lesson: VerbLesson }): JSX.Element {
   return (
     <section className="section lesson">
-      <SectionHead>动词活用</SectionHead>
+      <SectionHead>動詞活用</SectionHead>
       <p className="lesson-form">{lesson.form}</p>
       <ol className="lesson-steps">
         {lesson.steps.map(({ text, note }, i) => (
@@ -157,8 +157,8 @@ export function DetailPanel(): JSX.Element {
           type="button"
           disabled={nav.idx <= 0}
           onClick={() => goto(nav.idx - 1)}
-          title="后退"
-          aria-label="后退"
+          title="後退"
+          aria-label="後退"
         >
           <IconChevronLeft />
         </button>
@@ -167,8 +167,8 @@ export function DetailPanel(): JSX.Element {
           type="button"
           disabled={nav.idx >= nav.items.length - 1}
           onClick={() => goto(nav.idx + 1)}
-          title="前进"
-          aria-label="前进"
+          title="前進"
+          aria-label="前進"
         >
           <IconChevronRight />
         </button>
@@ -177,8 +177,8 @@ export function DetailPanel(): JSX.Element {
           <button
             className="btn icon ghost"
             type="button"
-            title="关闭（Esc）"
-            aria-label="关闭详情"
+            title="關閉（Esc）"
+            aria-label="關閉詳情"
             onClick={() => {
               setNav({ items: [], idx: -1 });
               lastSelection.current = null;
@@ -194,8 +194,8 @@ export function DetailPanel(): JSX.Element {
         {!current ? (
           <div className="empty">
             <span className="big">詞</span>
-            <p>点击左侧任意词单位查看词性、活用还原、助词用法与词典释义。</p>
-            <p className="faint empty-hint">键盘：Tab / ← → 在词间移动，Enter 打开，Esc 关闭</p>
+            <p>點擊左側任意詞單位查看詞性、活用還原、助詞用法與詞典釋義。</p>
+            <p className="faint empty-hint">鍵盤：Tab / ← → 在詞間移動，Enter 打開，Esc 關閉</p>
           </div>
         ) : null}
 
@@ -213,7 +213,7 @@ export function DetailPanel(): JSX.Element {
               />
             </div>
             <div className="sub">
-              <span className="faint">来自词典内部链接</span>
+              <span className="faint">來自詞典內部鏈接</span>
             </div>
           </div>
         ) : null}
@@ -277,17 +277,17 @@ function WordSections({ word, byId }: WordSectionsProps): JSX.Element {
           {romaji ? <span className="romaji-full">{romaji}</span> : null}
           {word.lemma && word.lemma !== word.surface ? (
             <span className="lemma-pronounce-wrap">
-              <span className="faint">辞書形 </span>
+              <span className="faint">辭書形 </span>
               <span className="jp">{word.lemma}</span>
               <PronunciationButton
                 id={`word-${word.id}-lemma`}
                 target={lemmaTarget}
                 size="sm"
-                title={`朗读辞書形「${word.lemma}」`}
+                title={`朗讀辭書形「${word.lemma}」`}
               />
             </span>
           ) : null}
-          {word.unknown ? <span className="chiptag">未收录</span> : null}
+          {word.unknown ? <span className="chiptag">未收錄</span> : null}
           {word.frequency.map((f, i) => (
             <span className="chiptag" key={i} title={f.dictTitle}>
               {f.dictTitle} {f.displayValue}
@@ -298,7 +298,7 @@ function WordSections({ word, byId }: WordSectionsProps): JSX.Element {
 
       {word.pitch.length > 0 ? (
         <section className="section">
-          <SectionHead>声调</SectionHead>
+          <SectionHead>聲調</SectionHead>
           {word.pitch.map((p, i) => (
             <PitchCurve key={i} pitch={p} />
           ))}
@@ -307,9 +307,9 @@ function WordSections({ word, byId }: WordSectionsProps): JSX.Element {
 
       {lesson ? <VerbExplanation lesson={lesson} /> : inflection ? (
         <section className="section">
-          <SectionHead>形态分析</SectionHead>
+          <SectionHead>形態分析</SectionHead>
           <dl className="kv">
-            <dt>形态</dt>
+            <dt>形態</dt>
             <dd>{inflection.form || '—'}</dd>
           </dl>
           {inflection.features.length > 0 ? (
@@ -339,15 +339,15 @@ function WordSections({ word, byId }: WordSectionsProps): JSX.Element {
 
       {word.subTokens.length > 1 ? (
         <details className="section morphology" open={!lesson}>
-          <summary>词素拆解 · {word.subTokens.length} 个成分</summary>
+          <summary>詞素拆解 · {word.subTokens.length} 個成分</summary>
           <div className="table-wrap">
             <table className="subtable">
               <thead>
                 <tr>
-                  <th>表层</th>
-                  <th>读音</th>
+                  <th>表層</th>
+                  <th>讀音</th>
                   <th>基本形</th>
-                  <th>词性</th>
+                  <th>詞性</th>
                   <th>作用</th>
                 </tr>
               </thead>
@@ -361,7 +361,7 @@ function WordSections({ word, byId }: WordSectionsProps): JSX.Element {
                       {st.posJa}
                       {st.conjForm ? <div className="faint sub-line">{st.conjForm}</div> : null}
                     </td>
-                    <td className="role">{st.role ?? (st.posJa === '動詞' && lesson ? '词干' : '—')}</td>
+                    <td className="role">{st.role ?? (st.posJa === '動詞' && lesson ? '詞幹' : '—')}</td>
                   </tr>
                 ))}
               </tbody>
@@ -372,7 +372,7 @@ function WordSections({ word, byId }: WordSectionsProps): JSX.Element {
 
       {particle ? (
         <section className="section particle-section">
-          <SectionHead count={particle.categoryLabel}>助词详解</SectionHead>
+          <SectionHead count={particle.categoryLabel}>助詞詳解</SectionHead>
 
           {particle.before || particle.after ? (
             <div className="args">
@@ -382,14 +382,12 @@ function WordSections({ word, byId }: WordSectionsProps): JSX.Element {
                   type="button"
                   onClick={() => dispatch({ type: 'word/select', wordId: particle.before!.wordId })}
                   disabled={!byId.has(particle.before.wordId)}
-                  title="跳到该成分"
+                  title="跳到該成分"
                 >
                   <span className="arole">前接 · {particle.before.role}</span>
                   <span className="asurface jp">{particle.before.surface}</span>
                 </button>
-              ) : (
-                <span className="arg-card empty" aria-hidden="true" />
-              )}
+              ) : null}
               <div className="arg-mid jp">{particle.particle}</div>
               {particle.after ? (
                 <button
@@ -397,21 +395,19 @@ function WordSections({ word, byId }: WordSectionsProps): JSX.Element {
                   type="button"
                   onClick={() => dispatch({ type: 'word/select', wordId: particle.after!.wordId })}
                   disabled={!byId.has(particle.after.wordId)}
-                  title="跳到该成分"
+                  title="跳到該成分"
                 >
-                  <span className="arole">后接 · {particle.after.role}</span>
+                  <span className="arole">後接 · {particle.after.role}</span>
                   <span className="asurface jp">{particle.after.surface}</span>
                 </button>
-              ) : (
-                <span className="arg-card empty" aria-hidden="true" />
-              )}
+              ) : null}
             </div>
           ) : null}
 
           <div className="sense-card current">
             <div className="slabel">
               <span>{particle.sense.label}</span>
-              <span className="badge-now">当前语境</span>
+              <span className="badge-now">當前語境</span>
             </div>
             <div className="sdetail">{particle.sense.detail}</div>
             {particle.sense.example ? (
@@ -424,20 +420,20 @@ function WordSections({ word, byId }: WordSectionsProps): JSX.Element {
 
           {particle.structureNote ? (
             <p className="note">
-              <span className="note-label">结构</span>
+              <span className="note-label">結構</span>
               {particle.structureNote}
             </p>
           ) : null}
           {particle.reason ? (
             <p className="note">
-              <span className="note-label">判定依据</span>
+              <span className="note-label">判定依據</span>
               {particle.reason}
             </p>
           ) : null}
 
           {particle.allSenses.length > 1 ? (
             <details className="sense-all">
-              <summary>全部 {particle.allSenses.length} 个义项</summary>
+              <summary>全部 {particle.allSenses.length} 個義項</summary>
               <div className="sense-list">
                 {particle.allSenses.map((s) => {
                   const on = s.key === particle.sense.key;
@@ -485,7 +481,7 @@ function LookupSections({ state, onInternalLookup }: LookupSectionsProps): JSX.E
   if (loading) {
     return (
       <div className="loading-row">
-        <span className="spin" /> 正在查询词典…
+        <span className="spin" /> 正在查詢詞典…
       </div>
     );
   }
@@ -493,7 +489,7 @@ function LookupSections({ state, onInternalLookup }: LookupSectionsProps): JSX.E
     return (
       <div className="banner error detail-banner">
         <span aria-hidden="true">✕</span>
-        <span>查询词典失败：{error}</span>
+        <span>查詢詞典失敗：{error}</span>
       </div>
     );
   }
@@ -503,7 +499,7 @@ function LookupSections({ state, onInternalLookup }: LookupSectionsProps): JSX.E
     <>
       {data.frequency.length > 0 ? (
         <section className="section">
-          <SectionHead>频率</SectionHead>
+          <SectionHead>頻率</SectionHead>
           <div className="taglist">
             {data.frequency.map((f, i) => (
               <span className="tag tag-cat-frequency" key={i} title={f.dictTitle}>
@@ -516,7 +512,7 @@ function LookupSections({ state, onInternalLookup }: LookupSectionsProps): JSX.E
 
       {extraPitch.length > 0 ? (
         <section className="section">
-          <SectionHead>声调（词典）</SectionHead>
+          <SectionHead>聲調（詞典）</SectionHead>
           {extraPitch.map((p, i) => (
             <PitchCurve key={i} pitch={p} />
           ))}
@@ -524,19 +520,19 @@ function LookupSections({ state, onInternalLookup }: LookupSectionsProps): JSX.E
       ) : null}
 
       <section className="section">
-        <SectionHead count={data.entries.length > 0 ? `${data.entries.length} 条` : undefined}>词典释义</SectionHead>
+        <SectionHead count={data.entries.length > 0 ? `${data.entries.length} 條` : undefined}>詞典釋義</SectionHead>
         {data.entries.length > 0 ? (
           <GlossaryView entries={data.entries} onInternalLookup={onInternalLookup} />
         ) : (
           <p className="note faint">
-            未在已启用的词典中找到「{data.query}」。可在「词典」中确认是否已导入并启用相关词典。
+            未在已啟用的詞典中找到「{data.query}」。可在「詞典」中確認是否已導入並啟用相關詞典。
           </p>
         )}
       </section>
 
       {data.kanji.length > 0 ? (
         <section className="section">
-          <SectionHead count={`${data.kanji.length} 字`}>汉字</SectionHead>
+          <SectionHead count={`${data.kanji.length} 字`}>漢字</SectionHead>
           <KanjiView kanji={data.kanji} />
         </section>
       ) : null}

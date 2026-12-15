@@ -116,17 +116,17 @@ function verbLabel(conjType: string): string {
 }
 
 const PARTICLE_CAT_LABEL_JA: Record<string, string> = {
-  格助詞: '格助词',
-  係助詞: '系助词',
-  副助詞: '副助词',
-  接続助詞: '接续助词',
-  並立助詞: '并立助词',
-  終助詞: '终助词',
-  '副助詞／並立助詞／終助詞': '副助词',
-  連体化: '连体化',
-  副詞化: '副词化',
+  格助詞: '格助詞',
+  係助詞: '係助詞',
+  副助詞: '副助詞',
+  接続助詞: '接續助詞',
+  並立助詞: '並立助詞',
+  終助詞: '終助詞',
+  '副助詞／並立助詞／終助詞': '副助詞',
+  連体化: '連體化',
+  副詞化: '副詞化',
   特殊: '特殊',
-  間投助詞: '间投助词',
+  間投助詞: '間投助詞',
 };
 
 function posOf(t: PositionedToken): { pos: Pos; label: string } {
@@ -170,7 +170,7 @@ function posOf(t: PositionedToken): { pos: Pos; label: string } {
     case 'フィラー':
       return { pos: 'interjection', label: '感叹词（填充语）' };
     case '助詞':
-      return { pos: 'particle', label: `助词（${PARTICLE_CAT_LABEL_JA[d1] ?? '助词'}）` };
+      return { pos: 'particle', label: `助詞（${PARTICLE_CAT_LABEL_JA[d1] ?? '助詞'}）` };
     case '助動詞':
       return { pos: 'auxiliary', label: '助动词' };
     case '接頭詞':
@@ -428,7 +428,7 @@ export function chunk(input: PositionedToken[], opts: ChunkOptions): Word[] {
             headIdx: 0,
             inflectable: false,
             overridePos: 'particle',
-            overrideLabel: '助词（准体助词）',
+            overrideLabel: '助詞（準體助詞）',
           },
           opts,
         ),

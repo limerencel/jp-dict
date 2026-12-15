@@ -220,7 +220,7 @@ async function s5(): Promise<void> {
 
   const node = findParticle(res, 'ので');
   ok(!!node?.particle, '「ので」被识别为接续助词');
-  eq(node?.particle?.categoryLabel, '接续助词', '「ので」的分类');
+  eq(node?.particle?.categoryLabel, '接續助詞', '「ので」的分类');
   eq(node?.particle?.sense.key, 'reason', '「ので」判定为原因');
 
   const wa = findParticle(res, 'は');
@@ -257,7 +257,7 @@ async function s6(): Promise<void> {
 
   const to = findParticle(res, 'と');
   eq(to?.particle?.sense.key, 'quote', '「と」判定为引用');
-  eq(to?.particle?.categoryLabel, '引用助词', '「と」的分类');
+  eq(to?.particle?.categoryLabel, '引用助詞', '「と」的分类');
   eq(to?.particle?.before?.surface, '楽しい', '「と」前接引用内容');
   eq(to?.particle?.after?.surface, '思います', '「と」后接引用动词');
 

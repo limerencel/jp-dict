@@ -335,8 +335,7 @@
 /* ═══════════════════════════ 5. 助词详解 ═══════════════════════════ */
 
 .detail .args {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  display: flex;
   align-items: stretch;
   gap: 0;
   margin-bottom: 12px;
@@ -348,6 +347,7 @@
 
 .detail .arg-card {
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
   gap: 3px;
   min-width: 0;
@@ -370,10 +370,6 @@
   opacity: 0.55;
 }
 
-.detail .arg-card.empty {
-  cursor: default;
-}
-
 .detail .arg-card .arole {
   color: var(--fg-faint);
   font-family: var(--font-ui);
@@ -392,14 +388,21 @@
 
 .detail .arg-mid {
   display: grid;
+  flex: none;
   place-items: center;
-  padding: 0 10px;
+  padding: 0 12px;
   border-left: 1px solid var(--line);
   border-right: 1px solid var(--line);
   background: var(--surface-2);
   font-family: var(--font-serif-ja);
   font-size: 17px;
   color: var(--pos-particle);
+}
+.detail .arg-mid:first-child {
+  border-left: 0;
+}
+.detail .arg-mid:last-child {
+  border-right: 0;
 }
 
 .detail .sense-card {

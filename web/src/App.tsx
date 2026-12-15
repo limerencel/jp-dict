@@ -233,23 +233,23 @@ function Sidebar(): JSX.Element {
   };
 
   return (
-    <aside className="sidebar" aria-label="词条详情">
+    <aside className="sidebar" aria-label="詞條詳情">
       <div
         className={dragging ? 'sidebar-resize is-dragging' : 'sidebar-resize'}
         role="separator"
         aria-orientation="vertical"
-        aria-label="拖拽调整详情栏宽度"
+        aria-label="拖拽調整詳情欄寬度"
         onPointerDown={startDrag}
       />
 
       <div className="sidebar-head">
-        <span>词条详情</span>
+        <span>詞條詳情</span>
         <span className="spacer" />
         <button
           className="btn icon ghost close"
           type="button"
           aria-label="关闭详情栏"
-          title="关闭（Esc）"
+          title="關閉（Esc）"
           onClick={() => dispatch({ type: 'settings/patch', patch: { rightOpen: false } })}
         >
           <IconClose />
@@ -257,7 +257,7 @@ function Sidebar(): JSX.Element {
       </div>
 
       <div className="sidebar-pane">
-        <ErrorBoundary resetKey={state.selectedWordId} fallback={(e) => <PaneError what="词条详情" error={e} />}>
+        <ErrorBoundary resetKey={state.selectedWordId} fallback={(e) => <PaneError what="詞條詳情" error={e} />}>
           <DetailPanel />
         </ErrorBoundary>
       </div>
