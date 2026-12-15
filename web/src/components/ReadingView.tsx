@@ -165,7 +165,7 @@ export function ReadingView(): JSX.Element {
   const rootRef = useRef<HTMLDivElement>(null);
   const { byId, bySentence } = useWordIndex(analysis);
   // Translation is an explicit action on one result, not a persisted preference:
-  // changing the sentence starts with no translation and no Azure request.
+  // changing the sentence starts with no translation and no provider request.
   const [translationRequest, setTranslationRequest] = useState<{ analysis: AnalysisResult; visible: boolean } | null>(null);
   const canTranslate = !!analysis && !demo;
   const showTranslation = canTranslate && translationRequest?.analysis === analysis && translationRequest.visible;
@@ -407,8 +407,8 @@ function Toolbar({
             className="tgl"
             type="button"
             aria-pressed={showTranslation}
-            aria-label={showTranslation ? '隐藏繁体中文译文' : '翻译为繁体中文（原文发送至 Microsoft Azure）'}
-            title={showTranslation ? '隐藏译文' : '翻译当前结果（原文发送至 Microsoft Azure）'}
+            aria-label={showTranslation ? '隐藏繁体中文译文' : '翻译为繁体中文（原文发送至翻译服务）'}
+            title={showTranslation ? '隐藏译文' : '翻译当前结果（原文发送至翻译服务）'}
             onClick={onTranslate}
           >
             {showTranslation ? '隐藏译文' : '翻译'}

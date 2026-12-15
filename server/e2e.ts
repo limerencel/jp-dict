@@ -33,7 +33,7 @@ async function main(): Promise<void> {
   // Node 只删类型、不生成代码，enum / namespace / 构造函数参数属性都会在这里炸出来。
   const child = spawn(process.execPath, ['--no-warnings=ExperimentalWarning', path.join(ROOT, 'server', 'index.ts')], {
     cwd: ROOT,
-    env: { ...process.env, PORT: String(PORT), JP_DATA_DIR: tmp, JP_TRANSLATOR_KEY_FILE: '', JP_PUBLIC_ORIGIN: BASE },
+    env: { ...process.env, PORT: String(PORT), JP_DATA_DIR: tmp, JP_TRANSLATOR_PROVIDER: 'azure', JP_TRANSLATOR_KEY_FILE: '', JP_PUBLIC_ORIGIN: BASE },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let serverLog = '';

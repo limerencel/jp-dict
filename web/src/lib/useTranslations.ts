@@ -12,7 +12,7 @@ export function useTranslations(analysis: AnalysisResult | null, enabled: boolea
   useEffect(() => {
     if (!analysis || !enabled || current) return;
     const ctrl = new AbortController();
-    const timer = window.setTimeout(() => ctrl.abort(), 20_000);
+    const timer = window.setTimeout(() => ctrl.abort(), 30_000);
     let live = true;
     translate(analysis, ctrl.signal).then(
       lines => { if (live) setLast({ owner: analysis, lines }); },

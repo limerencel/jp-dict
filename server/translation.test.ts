@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { splitSentences } from './analyze/tokenizer.ts';
-import { align, reserve, paragraphs } from './translation.ts';
+import { align, reserve, paragraphs, translateMagpie } from './translation.ts';
 import { analyze } from './analyze/index.ts';
 
 test('paragraph boundaries, duplicate sentences and blank lines keep original IDs', () => {
@@ -42,4 +42,63 @@ test('ので links the entire result, not a stranded て form or the following s
   assert.equal(info.before?.surface, '雨が降っていた');
   assert.equal(info.after?.surface, '傘を持って出かけました');
   assert.equal(words[info.after!.wordId].surface, '出かけました');
+});
+
+
+function jsonResponse(content: unknown, status = 200): Response {
+  return new Response(JSON.stringify(content), { status, headers: { 'content-type': 'application/json' } });
+}
+
+test('Magpie translates a paragraph in Traditional Chinese and keeps sentence order', async () => {
+  const calls: { url: string; model: string; messages: { role: string; content: string }[] }[] = [];
+  const fakeFetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    const body = JSON.parse(String(init?.body));
+    calls.push({ url: String(input), model: body.model, messages: body.messages });
+    return jsonResponse({ choices: [{ message: { content: '昨天，我讀了朋友借給我的書。因為當時在下雨，所以我帶著傘出了門。' } }] });
+  }) as unknown as typeof fetch;
+  const text = '昨日、友達が貸してくれた本を読みました。雨が降っていたので、傘を持って出かけました。';
+  const result = await translateMagpie(text, {
+    url: 'http://magpie.test/v1/chat/completions',
+    model: 'txhy-translate/hy:selection',
+    fetcher: fakeFetch,
+  });
+  assert.deepEqual(result.translations.map(t => t.text), [
+    '昨天，我讀了朋友借給我的書。',
+    '因為當時在下雨，所以我帶著傘出了門。',
+  ]);
+  assert.equal(result.realigned, 0);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].model, 'txhy-translate/hy:selection');
+  assert.equal(calls[0].messages[0].role, 'system');
+  assert.equal(calls[0].messages[0].content, '翻譯成繁體中文');
+  assert.equal(calls[0].messages[1].content, text);
+});
+
+test('Magpie falls back to one-by-one sentence requests when paragraph boundaries disagree', async () => {
+  const calls: string[] = [];
+  const fakeFetch = (async (_input: string | URL | Request, init?: RequestInit) => {
+    const body = JSON.parse(String(init?.body));
+    const content = body.messages[1].content as string;
+    calls.push(content);
+    if (content === '猫です。犬です。') return jsonResponse({ choices: [{ message: { content: '只有一句。' } }] });
+    return jsonResponse({ choices: [{ message: { content: content === '猫です。' ? '貓。' : '狗。' } }] });
+  }) as unknown as typeof fetch;
+  const result = await translateMagpie('猫です。犬です。', {
+    url: 'http://magpie.test/v1/chat/completions',
+    model: 'txhy-translate/hy:selection',
+    fetcher: fakeFetch,
+    concurrency: 1,
+  });
+  assert.deepEqual(result.translations.map(t => t.text), ['貓。', '狗。']);
+  assert.equal(result.realigned, 2);
+  assert.deepEqual(calls, ['猫です。犬です。', '猫です。', '犬です。']);
+});
+
+test('Magpie rejects empty output or leaked placeholder tags', async () => {
+  const fakeFetch = (async () => jsonResponse({ choices: [{ message: { content: '<x0></x0>' } }] })) as unknown as typeof fetch;
+  await assert.rejects(translateMagpie('猫です。', {
+    url: 'http://magpie.test/v1/chat/completions',
+    model: 'txhy-translate/hy:selection',
+    fetcher: fakeFetch,
+  }));
 });
