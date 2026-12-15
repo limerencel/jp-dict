@@ -212,12 +212,60 @@ function isTeParticle(t: PositionedToken): boolean {
   );
 }
 
+function asNounToken(t: PositionedToken): PositionedToken {
+  return {
+    ...t, pos: '名詞', pos_detail_1: '一般', pos_detail_2: '*', pos_detail_3: '*',
+    conjugated_type: '*', conjugated_form: '*', basic_form: t.surface_form,
+  };
+}
+
+function asNaiAdjective(t: PositionedToken): PositionedToken {
+  return {
+    ...t, pos: '形容詞', pos_detail_1: '自立', pos_detail_2: '*', pos_detail_3: '*',
+    conjugated_type: '形容詞・アウオ段', conjugated_form: '基本形', basic_form: 'ない',
+  };
+}
+
+/** 「終わりに」「変わりはない」等里 終わり/変わり 是名词；只有后续明确接动词活用时才保留动词。 */
+function continuesOwariVerb(next: PositionedToken | undefined): boolean {
+  if (!next) return false;
+  const base = clean(next.basic_form) || next.surface_form;
+  if (next.pos === '助動詞' && ['ます', 'た', 'たい', 'そう', 'たがる'].includes(base)) return true;
+  if (next.pos === '動詞') return true;
+  if (next.pos === '助詞' && ['ながら', 'つつ', 'がてら', 'て', 'で'].includes(next.surface_form)) return true;
+  if (next.surface_form === 'そう') return true;
+  return false;
+}
+
 /** 只修正能从相邻词素确认的动词边界，保留原文与偏移。 */
 function fixVerbSplits(input: PositionedToken[]): PositionedToken[] {
   const tokens = input.slice();
   for (let i = 0; i + 1 < tokens.length; i++) {
     const a = tokens[i], b = tokens[i + 1];
     if (a.end !== b.start) continue;
+
+    // 五段動詞的「ない」必须接未然形（終わら+ない）。kuromoji 有时把名词「終わり／変わり」
+    // 标成五段連用形接上「ない」；这时按名词＋い形容词「ない」处理，不伪造动词否定形。
+    if (a.pos === '動詞' && clean(a.pos_detail_1) === '自立' && clean(a.conjugated_form) === '連用形' &&
+        clean(a.conjugated_type).startsWith('五段') && b.pos === '助動詞' && clean(b.basic_form) === 'ない') {
+      tokens[i] = asNounToken(a);
+      tokens[i + 1] = asNaiAdjective(b);
+      continue;
+    }
+
+    // 「終わりに」「終わりが」「変わりはない」「終わりです」里的 終わり/変わり 是名词本身，
+    // 不是「終わる／変わる」的连用形；只有明确接「ます／た／たい／ながら…」才保留动词。
+    if (a.pos === '動詞' && clean(a.pos_detail_1) === '自立' && clean(a.conjugated_form) === '連用形' &&
+        clean(a.conjugated_type).startsWith('五段・ラ行') &&
+        (a.surface_form === '終わり' || a.surface_form === '変わり') && !continuesOwariVerb(b)) {
+      tokens[i] = asNounToken(a);
+      continue;
+    }
+
+    // 名词 + 係助詞/格助詞 は/も/が 后面的「ない」是独立的い形容词，不是助动词。
+    if (a.pos === '助詞' && ['は', 'も', 'が'].includes(a.surface_form) && b.pos === '助動詞' && clean(b.basic_form) === 'ない') {
+      tokens[i + 1] = asNaiAdjective(b);
+    }
     if (isTeParticle(a) && tokens[i - 1]?.pos === '動詞') {
       // 「行ってみたいです」是尝试＋愿望，不是名词性「みたい」（好像）。
       if (b.pos === '名詞' && b.surface_form === 'みたい') {
@@ -327,6 +375,8 @@ interface Unit {
   overridePos?: Pos;
   overrideLabel?: string;
   inflectable: boolean;
+  /** 特殊词汇化形容词（如 限りない）整体作辞書形 */
+  baseLemma?: string;
 }
 
 function makeWord(unit: Unit, opts: ChunkOptions): Word {
@@ -350,8 +400,8 @@ function makeWord(unit: Unit, opts: ChunkOptions): Word {
 
   // 词干辞書形 = 词干前 n-1 个词素的表层 + 最后一个词素的辞書形
   // （お+弁当→お弁当、勉強+し→勉強する、七+時→七時）
-  const baseLemma =
-    tokens.slice(0, headCount - 1).map((t) => t.surface_form).join('') + lemmaOf(tokens[headCount - 1]);
+  const baseLemma = unit.baseLemma ??
+    (tokens.slice(0, headCount - 1).map((t) => t.surface_form).join('') + lemmaOf(tokens[headCount - 1]));
 
   const detected = posOf(headToken);
   const pos = unit.overridePos ?? detected.pos;
@@ -537,14 +587,27 @@ export function chunk(input: PositionedToken[], opts: ChunkOptions): Word[] {
       }
     }
 
+    // 名詞（ナイ形容詞語幹）+ ない → 词汇化い形容词（限りない、違いない、仕方ない）
+    const nounNaiAdjective =
+      kind === 'noun' && clean(head.pos_detail_1) === 'ナイ形容詞語幹' &&
+      group.length === headCount + 1 && lemmaOf(group[headCount]) === 'ない';
+    if (nounNaiAdjective) {
+      overridePos = 'i-adjective';
+      overrideLabel = 'い形容词';
+    }
+
     // 只有谓语、な形容词、以及带断定助动词的体言才需要还原链
     const inflectable =
       kind === 'predicate' ||
       posOf(head).pos === 'na-adjective' ||
+      nounNaiAdjective ||
       (group.length > headCount && group[group.length - 1].pos === '助動詞');
 
     words.push(
-      makeWord({ tokens: group, headCount, headIdx, overridePos, overrideLabel, inflectable }, opts),
+      makeWord({
+        tokens: group, headCount, headIdx, overridePos, overrideLabel, inflectable,
+        ...(nounNaiAdjective ? { baseLemma: group.map(t => t.surface_form).join('') } : {}),
+      }, opts),
     );
   }
 

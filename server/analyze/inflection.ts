@@ -262,9 +262,17 @@ export function annotateAndInflect(opts: InflectOptions): InflectionInfo | undef
   const explains: string[] = [];
   // 固定语尾需整体还原，拆开会造出「読みませんです」「行くだ」等错误形式。
   const joinNext = new Set<number>();
+  const headSub = subTokens[headCount - 1];
+  const nounNaiAdjective = headSub?.posJa === '名詞' && headSub.posDetail.includes('ナイ形容詞語幹') &&
+    subTokens.length === headCount + 1 && subTokens[headCount]?.lemma === 'ない';
 
   for (let i = headCount; i < subTokens.length; i++) {
     const sub = subTokens[i];
+    if (nounNaiAdjective) {
+      // 「限りない／違いない／仕方ない」不是动词未然形＋ない；不标否定、不编还原链。
+      sub.role = '形容词化';
+      continue;
+    }
     if (sub.surface === 'でし' && subTokens[i - 1]?.lemma === 'ん' &&
         subTokens[i - 2]?.lemma === 'ます' && subTokens[i + 1]?.lemma === 'た') {
       joinNext.add(i);
@@ -324,8 +332,13 @@ export function annotateAndInflect(opts: InflectOptions): InflectionInfo | undef
     pieces.push(`「${sub.surface}」（${lemma}／${sub.role}）`);
   }
   const structure = pieces.join(' ＋ ');
-  const notes =
-    subTokens.length > headCount
+  const naiStemNote = nounNaiAdjective
+    ? `由名词性词干「${headSub.surface}」＋「ない」构成的い形容词性表达「${full}」；整体按词汇化表达理解，不是动词的未然形否定。` +
+      (['違い', '間違い', '仕方'].includes(headSub.surface) ? '「違いない／間違いない／仕方ない」常表「一定、无疑」或「没办法」。' : '')
+    : '';
+  const notes = nounNaiAdjective
+    ? naiStemNote
+    : subTokens.length > headCount
       ? `构成：${structure}。${explains.join('；')}${explains.length > 0 ? '。' : ''}整体为${form}。`
       : tailForm
         ? `「${baseLemma}」的${tailForm}，未接其他附属成分。`

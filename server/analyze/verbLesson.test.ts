@@ -130,3 +130,60 @@ test('区分「てみたい」和「たみたい」；推测语尾不拆成「�
     assert.deepEqual(guess.word.inflection?.steps, path.split('→').reverse());
   }
 });
+
+
+test('名词「終わり／変わり」不被误当成五段动词连用形：終わりない 不是 終わる 的否定', async () => {
+  const { words } = await analyze('終わりないものはないから。');
+  assert.deepEqual(words.map(w => w.surface), ['終わり', 'ない', 'もの', 'は', 'ない', 'から', '。']);
+  const owari = words[0];
+  assert.equal(owari.pos, 'noun');
+  assert.equal(owari.posLabel, '名词');
+  assert.equal(owari.lemma, '終わり');
+  assert.equal(owari.inflection, undefined);
+  assert.equal(verbLesson(owari), undefined);
+  assert.equal(words[1].pos, 'i-adjective');
+  assert.equal(words[1].lemma, 'ない');
+
+  for (const [text, first, lemma] of [
+    ['終わりがない。', '終わり', '終わり'],
+    ['終わりにしたい。', '終わり', '終わり'],
+    ['終わりです。', '終わりです', '終わり'],
+    ['終わり。', '終わり', '終わり'],
+    ['変わりない。', '変わり', '変わり'],
+    ['変わりはない。', '変わり', '変わり'],
+  ]) {
+    const result = await analyze(text);
+    assert.equal(result.words[0].surface, first, text);
+    assert.equal(result.words[0].lemma, lemma, text);
+    assert.notEqual(result.words[0].pos, 'verb', text);
+    assert.equal(verbLesson(result.words[0]), undefined, text);
+  }
+
+  // 真正的动词否定仍然必须用未然形，不能被误修。
+  const neg = await check('終わる→終わらない');
+  assert.match(neg.stem, /未然形.*る→ら/);
+  assert.doesNotMatch(neg.stem, /連用形/);
+  assert.match((await check('終わる→終わります')).stem, /連用形.*る→り/);
+});
+
+test('名词性词干＋ない 是词汇化い形容词，不标成动词否定', async () => {
+  for (const [text, surface, stem] of [
+    ['限りない愛。', '限りない', '限り'],
+    ['違いない。', '違いない', '違い'],
+    ['間違いない。', '間違いない', '間違い'],
+    ['仕方ない。', '仕方ない', '仕方'],
+  ]) {
+    const { words } = await analyze(text);
+    const word = words.find(w => w.surface === surface);
+    assert.ok(word, text);
+    assert.equal(word.pos, 'i-adjective', text);
+    assert.equal(word.posLabel, 'い形容词', text);
+    assert.equal(word.lemma, surface, text);
+    assert.equal(verbLesson(word), undefined, text);
+    assert.ok(word.inflection, text);
+    assert.equal(word.inflection?.form, '辞書形', text);
+    assert.ok(!word.inflection?.features.includes('否定'), text);
+    assert.match(word.inflection?.notes ?? '', /不是动词的未然形否定/, text);
+    assert.ok(word.inflection?.notes.includes(`「${stem}」`), text);
+  }
+});

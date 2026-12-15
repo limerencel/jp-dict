@@ -73,6 +73,8 @@ export function verbLesson(w: Word): VerbLesson | undefined {
   const group = verbGroup(head.conjType);
   if (!group) return;
   const tail = w.subTokens.slice(i + 1);
+  // 五段/一段动词的否定「ない」只能接未然形；若紧接在非未然形后，宁可不出教学卡，也不编错误接续。
+  if (tail[0]?.lemma === 'ない' && tail[0].posJa === '助動詞' && head.conjForm !== '未然形') return;
   let prefix = w.subTokens.slice(0, i + 1).map(t => t.surface).join('');
   let stem = explainStem(head, w.lemma, prefix);
   if (tail[0]?.lemma === 'ます' && head.conjType.startsWith('五段') && head.conjForm === '連用形') {
